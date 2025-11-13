@@ -46,8 +46,15 @@ public class TCPEchoServer {
                 
                 String inputLine;
                 while ((inputLine = in.readLine()) != null) {
+
+                    String ReverseInputCapitalization = ReverseCapitalization(inputLine);
+
+                    out.println(ReverseInputCapitalization);
+                    // out.flush();
+
                     System.out.println("server received " + inputLine.length() + " bytes");
-                    out.println(inputLine.toUpperCase());
+                   // out.println(inputLine.toUpperCase());
+                   // out.flush();
                 }
     
                 System.out.println("Client exiting...");
@@ -60,6 +67,28 @@ public class TCPEchoServer {
             }
         }  
     }
+
+    public String ReverseCapitalization(String input){
+
+        if(input.length() == 0){
+            return null;
+        }
+
+        String ReversedString = "";
+
+        for(int i = 0; i < input.length(); i++){
+            char c = input.charAt(i);
+            if(Character.isUpperCase(c)){
+                ReversedString += Character.toLowerCase(c);
+            } else if(Character.isLowerCase(c)){
+                ReversedString += Character.toUpperCase(c);
+            } else {
+                ReversedString += c;
+            }
+        }
+        return ReversedString;
+    }
+
 
 
     /**
