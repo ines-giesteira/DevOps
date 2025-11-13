@@ -47,17 +47,16 @@ public class TCPEchoServer {
                 String inputLine;
                 while ((inputLine = in.readLine()) != null) {
 
-                    String ReverseInputCapitalization = ReverseCapitalization(reversedString(inputLine));
-                    int LowerCaseCount = qtdMinusculas(ReverseCapitalization(reversedString(inputLine)));
+                    String ReverseInputCapitalization = ReverseCapitalization(inputLine);
 
-                    out.println(ReverseInputCapitalization + " has " +  LowerCaseCount + " lowercase characters.");
+                    out.println(ReverseInputCapitalization);
                     // out.flush();
 
                     System.out.println("server received " + inputLine.length() + " bytes");
                    // out.println(inputLine.toUpperCase());
                    // out.flush();
                 }
-
+    
                 System.out.println("Client exiting...");
                 in.close();
                 out.close();
@@ -68,7 +67,7 @@ public class TCPEchoServer {
             }
         }  
     }
-    //metodo auxiliar para reverter capitalizacao
+
     public String ReverseCapitalization(String input){
 
         if(input.length() == 0){
@@ -89,26 +88,8 @@ public class TCPEchoServer {
         }
         return ReversedString;
     }
-    //metodo auxiliar para obter String invertida
-    public String reversedString(String input){
-        String reversedString = "";
-        for (int i = input.length()-1; i >= 0; i--){
-            reversedString += input.charAt(i);
-        }
 
-        return reversedString;
-    }
-    //metodo auxiliar para obter contagem das letras minusculas
-    public int qtdMinusculas (String input){
-        int qtdMinusculas = 0;
-        for (int i = input.length()-1; i >= 0; i--){
-            if (Character.isLowerCase(input.charAt(i))){
-                qtdMinusculas++;
-            }
-        }
 
-        return qtdMinusculas;
-    }
 
     /**
      * Creates a TCP server and waits for client connections
