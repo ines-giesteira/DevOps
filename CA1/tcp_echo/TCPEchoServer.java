@@ -52,8 +52,8 @@ public class TCPEchoServer {
                     //String coolDevops = "DevOps is cool! ".repeat(LowerCaseCount);
 
                     out.println(LowerCaseCount+2);
-
                     out.println(ReverseInputCapitalization);
+                    
                     out.println("The reversed string has " +  LowerCaseCount + " lowercase characters");
                     for(int i=0; i<LowerCaseCount; i++){
                         out.println("DevOps is cool!");

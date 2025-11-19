@@ -55,11 +55,11 @@ public class TCPEchoClient {
                 int n=Integer.parseInt(in.readLine());
 
                 for(int i=0; i<n; i++){
-                    String resposta=stdIn.readLine();
-                    out.println("Server replied:" + resposta);
+                    String resposta=in.readLine();
+                    System.out.println(resposta);
                 }
                 
-                System.out.println(in.readLine());
+                //System.out.println(in.readLine());
             }
 
             System.out.println("Closing client...");
