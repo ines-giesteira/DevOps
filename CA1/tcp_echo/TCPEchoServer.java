@@ -49,13 +49,12 @@ public class TCPEchoServer {
 
                     String ReverseInputCapitalization = ReverseCapitalization(reversedString(inputLine));
                     int LowerCaseCount = qtdMinusculas(ReverseCapitalization(reversedString(inputLine)));
+                    String coolDevops = "DevOps is cool! ".repeat(LowerCaseCount);
 
-                    out.println(ReverseInputCapitalization + " has " +  LowerCaseCount + " lowercase characters.");
-                    // out.flush();
+                    out.println(ReverseInputCapitalization + " has " +  LowerCaseCount + " lowercase characters. " + coolDevops);
 
                     System.out.println("server received " + inputLine.length() + " bytes");
                    // out.println(inputLine.toUpperCase());
-                   // out.flush();
                 }
 
                 System.out.println("Client exiting...");
@@ -106,9 +105,11 @@ public class TCPEchoServer {
                 qtdMinusculas++;
             }
         }
-
         return qtdMinusculas;
     }
+
+
+
 
     /**
      * Creates a TCP server and waits for client connections

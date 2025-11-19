@@ -47,7 +47,7 @@ public class TCPEchoClient {
                 new BufferedReader(
                     new InputStreamReader(System.in));
             
-            System.out.println("Enter data to send to the server. CTRL+D to exit");
+            System.out.println("Enter data to send to the server. CTRL+C to exit");
             String userInput;
             while ((userInput = stdIn.readLine()) != null) {
                 out.println(userInput);
