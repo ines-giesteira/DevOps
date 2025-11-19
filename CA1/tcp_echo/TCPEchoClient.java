@@ -51,6 +51,14 @@ public class TCPEchoClient {
             String userInput;
             while ((userInput = stdIn.readLine()) != null) {
                 out.println(userInput);
+
+                int n=Integer.parseInt(in.readLine());
+
+                for(int i=0; i<n; i++){
+                    String resposta=stdIn.readLine();
+                    out.println("Server replied:" + resposta);
+                }
+                
                 System.out.println(in.readLine());
             }
 
