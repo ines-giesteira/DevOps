@@ -21,7 +21,7 @@ public class TCPEchoServer {
 
         try{
             serverSocket = new ServerSocket(port);
-            System.out.println("Server listening on port: " + port); 
+            System.out.println("Server successfully started and is listening on port: " + port); 
  
         } catch (IOException e) {
             System.err.println("Server exception: " + e.getMessage());
