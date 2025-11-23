@@ -26,7 +26,8 @@
     "ModuleVcsDetector.initialDetectionPerformed": "true",
     "RunOnceActivity.ShowReadmeOnStart": "true",
     "RunOnceActivity.TerminalTabsStorage.copyFrom.TerminalArrangementManager.252": "true",
-    "git-widget-placeholder": "cool-devops",
+    "RunOnceActivity.git.unshallow": "true",
+    "git-widget-placeholder": "main",
     "ignore.virus.scanning.warn.message": "true",
     "kotlin-language-version-configured": "true",
     "last_opened_file_path": "//wsl.localhost/Ubuntu/home/inesg/devops2526-1252002-1251997/CA1/tcp_echo",
@@ -55,6 +56,7 @@
       <updated>1763582673465</updated>
       <workItem from="1763582676033" duration="212000" />
       <workItem from="1763627906583" duration="562000" />
+      <workItem from="1763675488063" duration="81000" />
     </task>
     <servers />
   </component>
