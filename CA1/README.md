@@ -435,6 +435,7 @@ O histórico pode ser visualizado com:
   |
 ```
 
+Apesar de ser uma boa prática eliminar as branches criadas neste ponto após serem utilizadas para a adição de novas funcionalidades e ser feito o merge com o main branch, optámos por não as eliminar, tendo em conta o âmbito do projeto. 
 ---
 
 ### 17. Adição tag final da parte 2
