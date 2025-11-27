@@ -74,6 +74,14 @@ task runClientISEP(type:JavaExec, dependsOn: classes){
     args '10.9.23.219', '59001'
 }
 
+task backupSrcFiles (type: Copy){
+    def today = LocalDate.now()
+    from 'src/'
+    into "backup/backup-${today}"
+}
+
+
+
 
 
 
