@@ -73,13 +73,22 @@ task runClientISEP(type:JavaExec, dependsOn: classes){
 
     args '10.9.23.219', '59001'
 }
+def today = LocalDate.now()
 
 task backupSrcFiles (type: Copy){
-    def today = LocalDate.now()
     from 'src/'
     into "backup/backup-${today}"
 }
 
+task archive (type: Zip){
+    dependsOn backupSrcFiles
+
+    from "backup/backup-${today}"
+    destinationDirectory.set(file("archiveBackup"))
+
+    archiveBaseName = "archiveBackup-${today}"
+    archiveExtension = 'zip'
+}
 
 
 
