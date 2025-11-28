@@ -9,6 +9,12 @@
     <property name="lib.dir" value="lib"/>
     <property name="jar.dir" value="${build.dir}/libs"/>
 
+    <!-- Timestamp para backups -->
+    <tstamp>
+        <format property="today" pattern="yyyy-MM-dd_HH-mm-ss"/>
+    </tstamp>
+
+
 
     <target name="init">
         <mkdir dir="${classes.dir}"/>
@@ -92,5 +98,21 @@
             <arg value="59001"/>
         </java>
     </target>
+
+    <!-- Backup da source -->
+    <target name="backupSrcFiles">
+        <mkdir dir="backup/backup-${today}"/>
+        <copy todir="backup/backup-${today}">
+            <fileset dir="src"/>
+        </copy>
+    </target>
+
+    <!-- Criar arquivo ZIP do backup -->
+    <target name="archive" depends="backupSrcFiles">
+        <mkdir dir="archiveBackup"/>
+        <zip destfile="archiveBackup/archiveBackup-${today}.zip"
+             basedir="backup/backup-${today}"/>
+    </target>
+
 
 </project>
