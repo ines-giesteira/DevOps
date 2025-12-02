@@ -16,11 +16,15 @@
 
 
 
-    <target name="init">
+    <target name="init" description="Cria a estrutura base de diretórios">
         <mkdir dir="${classes.dir}"/>
     </target>
 
-    <target name="compile" depends="init">
+    <target name="clean" description="Remove o diretório build">
+        <delete dir="${build.dir}"/>
+    </target>
+
+    <target name="compile" depends="init" description="Compila os ficheiros java da source">
         <mkdir dir="${test.classes.dir}"/>
         <javac srcdir="${src.dir}" destdir="${classes.dir}" includeantruntime="false">
             <classpath>
@@ -34,7 +38,7 @@
     </target>
 
     <!-- Compilar testes -->
-    <target name="compileTests" depends="compile">
+    <target name="compileTests" depends="compile" description="Compila os ficheiros de teste java da source">
         <javac srcdir="${test.src.dir}" destdir="${test.classes.dir}" includeantruntime="false">
             <classpath>
                 <pathelement path="${classes.dir}"/>
@@ -47,7 +51,7 @@
     </target>
 
     <!-- Executar testes -->
-    <target name="test" depends="compileTests">
+    <target name="test" depends="compileTests" description="Executa os testes">
         <mkdir dir="${build.dir}/test-reports"/>
         <junit fork="true" printsummary="yes">
             <classpath>
@@ -67,7 +71,7 @@
         </junit>
     </target>
 
-    <target name="jar" depends="compile">
+    <target name="jar" depends="compile" description="Cria o ficheiro .jar">
         <jar destfile="${jar.dir}/basic_demo.jar">
             <fileset dir="${classes.dir}"/>
             <manifest>
@@ -77,7 +81,7 @@
     </target>
 
     <!-- Executar cliente -->
-    <target name="runClient" depends="jar">
+    <target name="runClient" depends="jar" description="Executa o Cliente">
         <java classname="basic_demo.ChatClientApp" fork="true">
             <classpath>
                 <pathelement path="${jar.dir}/basic_demo.jar"/>
@@ -89,7 +93,7 @@
     </target>
 
     <!-- Executar servidor -->
-    <target name="runServer" depends="jar">
+    <target name="runServer" depends="jar" description="Executa o Servidor">
         <java classname="basic_demo.ChatServerApp" fork="true">
             <classpath>
                 <pathelement path="${jar.dir}/basic_demo.jar"/>
@@ -100,7 +104,7 @@
     </target>
 
     <!-- Backup da source -->
-    <target name="backupSrcFiles">
+    <target name="backupSrcFiles" description="Cria uma cópia de segurança dos ficheiros da source">
         <mkdir dir="backup/backup-${today}"/>
         <copy todir="backup/backup-${today}">
             <fileset dir="src"/>
@@ -108,7 +112,7 @@
     </target>
 
     <!-- Criar arquivo ZIP do backup -->
-    <target name="archive" depends="backupSrcFiles">
+    <target name="archive" depends="backupSrcFiles" description="Cria uma cópia de segurança arquivada num ficheiro .zip">
         <mkdir dir="archiveBackup"/>
         <zip destfile="archiveBackup/archiveBackup-${today}.zip"
              basedir="backup/backup-${today}"/>
