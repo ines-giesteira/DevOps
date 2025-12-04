@@ -8,7 +8,7 @@
 plugins {
     // Apply the application plugin to add support for building a CLI application in Java.
     id 'application'
-    id 'org.springframework.boot' version '3.2.5'
+    id 'org.springframework.boot' version 'latest.release'
     id 'io.spring.dependency-management' version '1.1.7' //controla as versões das dependências
 
 }
@@ -26,16 +26,16 @@ dependencies {
     implementation libs.guava
 
     //Spring Boot Web Starter
-    implementation group: 'org.springframework.boot', name: 'spring-boot-starter-web'
+    implementation 'org.springframework.boot:spring-boot-starter-web'
 
     //Spring Boot Data JPA Starter
-    implementation group: 'org.springframework.boot', name: 'spring-boot-starter-data-jpa'
+    implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
 
     //Spring Boot HATEOAS Starter
-    implementation group: 'org.springframework.boot', name: 'spring-boot-starter-hateoas'
+    implementation 'org.springframework.boot:spring-boot-starter-hateoas'
 
     //Dependency for h2 database
-    runtimeOnly group: 'com.h2database', name: 'h2'
+    runtimeOnly 'com.h2database:h2'
 }
 
 // Apply a specific Java toolchain to ease working on different environments.
