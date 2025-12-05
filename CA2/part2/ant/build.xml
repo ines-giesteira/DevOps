@@ -1,0 +1,131 @@
+<project
+        xmlns:ivy="antlib:org.apache.ivy.ant"
+        xmlns:spring-boot="antlib:org.springframework.boot.ant"
+        name="SampleProject"
+        default="resolve">
+
+    <!--          PROPERTIES       -->
+
+    <!-- Source and build directories -->
+    <property name="src.dir" value="src/main/java"/>
+    <property name="build.dir" value="build"/>
+    <property name="classes.dir" value="${build.dir}/classes"/>
+
+    <!-- Directory where Ivy retrieves dependencies -->
+    <property name="lib.dir" value="lib/default"/>
+
+    <!-- Unified JAR output directory -->
+    <property name="jar.dir" value="${build.dir}/libs"/>
+
+    <!-- Main application class -->
+    <property name="main-class" value="payroll.PayrollApplication"/>
+
+    <!--       LOAD IVY TASKS      -->
+
+    <taskdef resource="org/apache/ivy/ant/antlib.xml">
+        <classpath path="/usr/share/java/ivy.jar"/>
+    </taskdef>
+
+    <!--        INIT TARGET        -->
+
+    <target name="init" description="Creates required directories before building">
+        <mkdir dir="lib"/>
+        <mkdir dir="${classes.dir}"/>
+        <mkdir dir="${jar.dir}"/>
+    </target>
+
+    <!--    RESOLVE DEPENDENCIES   -->
+
+    <target name="resolve" depends="init" description="Resolves project dependencies using Ivy">
+        <ivy:resolve file="ivy.xml"/>
+        <ivy:retrieve pattern="lib/[conf]/[artifact]-[type]-[revision].[ext]"/>
+    </target>
+
+    <!--         CLEAN TARGET      -->
+
+    <target name="clean" description="Deletes the build directory">
+        <delete dir="${build.dir}"/>
+    </target>
+
+    <!--       COMPILE TARGET      -->
+
+    <target name="compile" depends="resolve"
+            description="Compiles Java source files into the classes directory">
+
+        <javac srcdir="${src.dir}"
+               destdir="${classes.dir}"
+               includeantruntime="false">
+
+            <compilerarg value="--release"/>
+            <compilerarg value="17"/>
+            <compilerarg value="-parameters"/>
+
+            <classpath>
+                <fileset dir="${lib.dir}" includes="**/*.jar"/>
+            </classpath>
+        </javac>
+
+        <copy todir="${classes.dir}">
+            <fileset dir="src/main/resources"/>
+        </copy>
+    </target>
+
+    <!--         BUILD THIN JAR         -->
+
+    <target name="thinJar" depends="compile"
+            description="Builds the project JAR file">
+
+        <jar destfile="${jar.dir}/thin_app.jar" basedir="${classes.dir}">
+            <manifest>
+                <attribute name="Main-Class" value="${main-class}"/>
+            </manifest>
+
+            <fileset dir="${lib.dir}">
+                <include name="**/*.jar"/>
+            </fileset>
+        </jar>
+    </target>
+
+    <!-- Build an executable Spring Boot fat jar -->
+    <target name="fatJar" depends="compile"
+            description="Builds a Spring Boot compatible executable jar">
+
+        <mkdir dir="${build.dir}/fat"/>
+
+        <!-- BOOT-INF/classes -->
+        <mkdir dir="${build.dir}/fat/BOOT-INF/classes"/>
+        <copy todir="${build.dir}/fat/BOOT-INF/classes">
+            <fileset dir="${classes.dir}" includes="**/*"/>
+        </copy>
+
+        <!-- BOOT-INF/lib -->
+        <mkdir dir="${build.dir}/fat/BOOT-INF/lib"/>
+        <copy todir="${build.dir}/fat/BOOT-INF/lib">
+            <fileset dir="${lib.dir}" includes="**/*.jar"/>
+        </copy>
+
+        <!-- Spring Boot loader -->
+        <unzip src="lib/default/spring-boot-loader-jar-3.1.2.jar"
+               dest="${build.dir}/fat"/>
+
+        <!-- Build executable jar -->
+        <jar destfile="${jar.dir}/app-fat.jar" compress="false">
+
+            <fileset dir="${build.dir}/fat"/>
+
+            <manifest>
+                <attribute name="Main-Class" value="org.springframework.boot.loader.JarLauncher"/>
+                <attribute name="Start-Class" value="${main-class}"/>
+            </manifest>
+        </jar>
+
+        <echo message="Executable Spring Boot fat jar created at: ${jar.dir}/app-fat.jar"/>
+    </target>
+
+    <!--      RUN APPLICATION      -->
+
+    <target name="runApplication" depends="fatJar">
+        <java jar="${jar.dir}/app-fat.jar" fork="true" failonerror="true"/>
+    </target>
+
+</project>

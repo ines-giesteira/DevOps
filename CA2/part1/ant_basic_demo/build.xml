@@ -1,6 +1,10 @@
 <?xml version="1.0"?>
 <project name="Basic Demo" default="compile" basedir=".">
 
+
+    <!--        PROJECT PROPERTIES       -->
+
+
     <property name="src.dir" value="src/main/java"/>
     <property name="build.dir" value="build"/>
     <property name="classes.dir" value="${build.dir}/classes"/>
@@ -9,39 +13,63 @@
     <property name="lib.dir" value="lib"/>
     <property name="jar.dir" value="${build.dir}/libs"/>
 
-    <!-- Timestamp para backups -->
+    <!-- Timestamp used for creating backup filenames -->
     <tstamp>
         <format property="today" pattern="yyyy-MM-dd_HH-mm-ss"/>
     </tstamp>
 
 
 
-    <target name="init" description="Cria a estrutura base de diretórios">
+    <!--               INIT TARGET               -->
+
+    <target name="init" description="Creates the initial directory structure for compiled classes">
         <mkdir dir="${classes.dir}"/>
     </target>
 
-    <target name="clean" description="Remove o diretório build">
+
+
+    <!--               CLEAN TARGET              -->
+
+    <target name="clean" description="Removes the entire build directory">
         <delete dir="${build.dir}"/>
     </target>
 
-    <target name="compile" depends="init" description="Compila os ficheiros java da source">
+
+
+    <!--            COMPILE SOURCES              -->
+
+    <target name="compile" depends="init" description="Compiles Java source files into the classes directory">
+
+        <!-- Create directory for test classes in advance -->
         <mkdir dir="${test.classes.dir}"/>
+
+        <!-- Compile main Java source files -->
         <javac srcdir="${src.dir}" destdir="${classes.dir}" includeantruntime="false">
             <classpath>
+                <!-- Include external libraries -->
                 <fileset dir="${lib.dir}" includes="*.jar"/>
             </classpath>
         </javac>
 
+        <!-- Copy resource files into the build output -->
         <copy todir="${classes.dir}">
             <fileset dir="src/main/resources"/>
         </copy>
     </target>
 
-    <!-- Compilar testes -->
-    <target name="compileTests" depends="compile" description="Compila os ficheiros de teste java da source">
+
+
+    <!--            COMPILE TEST FILES           -->
+
+    <target name="compileTests" depends="compile"
+            description="Compiles Java JUnit test files">
+
         <javac srcdir="${test.src.dir}" destdir="${test.classes.dir}" includeantruntime="false">
             <classpath>
+                <!-- Include compiled source files -->
                 <pathelement path="${classes.dir}"/>
+
+                <!-- Include testing libraries -->
                 <fileset dir="${lib.dir}">
                     <include name="junit-4.13.2.jar"/>
                     <include name="hamcrest-core-1.3.jar"/>
@@ -50,9 +78,14 @@
         </javac>
     </target>
 
-    <!-- Executar testes -->
-    <target name="test" depends="compileTests" description="Executa os testes">
+
+
+    <!--                RUN TESTS                -->
+
+    <target name="test" depends="compileTests" description="Runs JUnit tests and generates reports">
+
         <mkdir dir="${build.dir}/test-reports"/>
+
         <junit fork="true" printsummary="yes">
             <classpath>
                 <pathelement path="${classes.dir}"/>
@@ -62,7 +95,10 @@
                     <include name="hamcrest-core-1.3.jar"/>
                 </fileset>
             </classpath>
+
             <formatter type="plain"/>
+
+            <!-- Run every test ending in *Test.class -->
             <batchtest todir="${build.dir}/test-reports">
                 <fileset dir="${test.classes.dir}">
                     <include name="/*Test.class"/>
@@ -71,52 +107,81 @@
         </junit>
     </target>
 
-    <target name="jar" depends="compile" description="Cria o ficheiro .jar">
+
+
+    <!--            BUILD APPLICATION JAR        -->
+
+    <target name="jar" depends="compile" description="Creates the final application JAR file">
+
         <jar destfile="${jar.dir}/basic_demo.jar">
             <fileset dir="${classes.dir}"/>
+
             <manifest>
                 <attribute name="Main-Class" value="basic_demo.App"/>
             </manifest>
         </jar>
     </target>
 
-    <!-- Executar cliente -->
-    <target name="runClient" depends="jar" description="Executa o Cliente">
+
+
+    <!--          RUN THE CLIENT APPLICATION     -->
+
+    <target name="runClient" depends="jar" description="Runs the Chat Client application">
+
         <java classname="basic_demo.ChatClientApp" fork="true">
             <classpath>
                 <pathelement path="${jar.dir}/basic_demo.jar"/>
                 <fileset dir="${lib.dir}" includes="*.jar"/>
             </classpath>
+
+            <!-- Server host and port -->
             <arg value="localhost"/>
             <arg value="59001"/>
         </java>
     </target>
 
-    <!-- Executar servidor -->
-    <target name="runServer" depends="jar" description="Executa o Servidor">
+
+
+    <!--          RUN THE SERVER APPLICATION     -->
+
+    <target name="runServer" depends="jar" description="Runs the Chat Server application">
+
         <java classname="basic_demo.ChatServerApp" fork="true">
             <classpath>
                 <pathelement path="${jar.dir}/basic_demo.jar"/>
                 <fileset dir="${lib.dir}" includes="*.jar"/>
             </classpath>
+
+            <!-- Listening port -->
             <arg value="59001"/>
         </java>
     </target>
 
-    <!-- Backup da source -->
-    <target name="backupSrcFiles" description="Cria uma cópia de segurança dos ficheiros da source">
+
+
+    <!--         BACKUP SOURCE DIRECTORY         -->
+
+    <target name="backupSrcFiles"
+            description="Creates a timestamped backup of the source folder">
+
         <mkdir dir="backup/backup-${today}"/>
+
         <copy todir="backup/backup-${today}">
             <fileset dir="src"/>
         </copy>
     </target>
 
-    <!-- Criar arquivo ZIP do backup -->
-    <target name="archive" depends="backupSrcFiles" description="Cria uma cópia de segurança arquivada num ficheiro .zip">
+
+
+    <!--         CREATE ZIP ARCHIVE BACKUP       -->
+
+    <target name="archive" depends="backupSrcFiles"
+            description="Creates a ZIP archive of the backup directory">
+
         <mkdir dir="archiveBackup"/>
+
         <zip destfile="archiveBackup/archiveBackup-${today}.zip"
              basedir="backup/backup-${today}"/>
     </target>
-
 
 </project>
