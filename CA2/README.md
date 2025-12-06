@@ -149,7 +149,7 @@ Este comando assegura a compilação do projeto e executa a classe ChatServerApp
 
 ## Teste unitário
 
-Foi adicionada ao projeto a dependência necessária para executar testes unitários com JUnit. A configuração no ficheiro build.gradle ficou da seguinte forma:
+Foi adicionada ao projeto a dependência necessária para executar testes unitários com JUnit. 
 
 ![Teste Unitário](imagens/Dependencia_Teste_Unitario.png)
 
@@ -159,7 +159,7 @@ Foi adicionada ao projeto a dependência necessária para executar testes unitá
 - 'junit:junit:4.13.2': especifica a biblioteca de testes JUnit na versão 4.13.2. Como foi utilizada a biblioteca JUnit 4, não é necessário ativar ou configurar o JUnit Platform. O Gradle reconhece automaticamente testes escritos com JUnit 4 quando a dependência junit:junit:4.13.2 está presente, permitindo a sua execução sem qualquer configuração adicional.
 ```
 
-De seguida, foi criada uma classe simples de teste para validar a correta configuração do ambiente de testes:
+De seguida, foi criada uma classe simples de teste para validar a correta configuração do ambiente de testes. A configuração no ficheiro build.gradle ficou da seguinte forma:
 
 ![Teste Unitário](imagens/Teste_Unitario.png)
 
@@ -379,6 +379,7 @@ No Ant, é necessário que o programador instale manualmente a versão correta d
 
 
 Isto significa que, por padrão, o Ant não garante reprodutibilidade do ambiente de build. A consistência entre máquinas depende exclusivamente da configuração manual feita pelos utilizadores. Consequentemente, pequenas diferenças de versão ou configuração podem originar comportamentos diferentes durante a compilação ou execução do projeto — algo que o Gradle evita.
+
 
 
 
