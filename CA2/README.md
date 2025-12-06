@@ -164,7 +164,9 @@ Após a implementação, o servidor pode ser iniciado através do comando:
 Este comando assegura a compilação do projeto e executa a classe ChatServerApp, iniciando o servidor na porta 59001.
 
 (COLOCAR IMAGEM DO CHAT)
+![chatter](imagens/chatter.png)
 
+![chatter_mensagem](imagens/chatter_mensagem.png)
 
 ## Teste unitário
 
