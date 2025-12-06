@@ -1,6 +1,25 @@
 # CA2
 
+## Índice -     DESATUALIZADO, ARRANJAR NO FINAL    
 
+- [Introdução à ferramenta Gradle](#introdução-à-ferramenta-gradle)
+- [Build - Projects & Tasks ](#build--projects--tasks)
+- [Gradle Wrapper & JDK Toolchain](#gradle-wrapper--jdk-toolchain)
+- [Plugins](#plugins)
+- [Gestão de depencências](#gestão-de-dependências)
+- [Parte 1](#parte-1)
+  - [Preparação do projeto no GitHub](#preparação-do-projeto-no-github)
+  - [Task runClient](#task-runclient)
+  - [Task runServer](#task-runserver)
+  - [Teste unitário](#teste-unitário)
+  - [Task backupSrcFiles](#task-backupsrcfiles)
+  - [Task archive (ZIP do backup)](#task-archive-zip-do-backup)
+  - [Gradle Wrapper & JDK Toolchain](#gradle-wrapper--jdk-toolchain-1)
+- [Alternativa](#alternativa)
+  - [Configuração do ficheiro build.xml](#configuração-do-ficheiro-buildxml)
+- [Parte 2](#parte-2)
+
+---
 
 ## Introdução à ferramenta Gradle
 
@@ -16,7 +35,7 @@ Em suma, o Gradle distingue-se pela sua flexibilidade, pela capacidade de extens
 
 
 
-## Build – Projects \& Tasks
+## Build – Projects & Tasks
 
 No Gradle, o processo de build é estruturado a partir de dois elementos fundamentais: projects e tasks. Estes constituem a base do sistema e determinam a forma como o Gradle organiza, interpreta e executa as operações necessárias para compilar, testar e distribuir uma aplicação.
 
@@ -44,7 +63,7 @@ Cada task possui duas fases fundamentais:
 
 Além disso, uma task pode definir ações prévias e posteriores através dos blocos doFirst e doLast, permitindo ajustar de forma granular o comportamento do build.
 
-## Gradle Wrapper \& JDK Toolchain
+## Gradle Wrapper & JDK Toolchain
 
 O Gradle Wrapper é o mecanismo recomendado para executar qualquer build em Gradle, pois garante que o projeto utiliza sempre a mesma versão da ferramenta, independentemente do ambiente de desenvolvimento. Os scripts gradlew e gradlew.bat permitem executar o build sem que o utilizador tenha o Gradle instalado, descarregando automaticamente a versão especificada no projeto. Este comportamento assegura builds consistentes, previsíveis e adequados para integração contínua.
 
@@ -283,15 +302,198 @@ Output gerado:
 O Gradle identifica vários JDKs, mas utiliza apenas o que corresponde ao languageVersion = 17, garantindo consistência do ambiente de build em qualquer máquina.
 
 
-# ALTERNATIVA
+# ALTERNATIVA - Apache Ant - EM PROGRESSO
 
 Como alternativa tecnológica ao Gradle, foi selecionada a ferramenta Apache Ant. Ant é um sistema de automação de builds baseado em XML que permite definir e encadear tarefas automatizadas, como compilação, execução de testes, cópia de ficheiros e geração de artefactos. Apesar de ser anterior a Gradle e menos utilizado no ecossistema moderno, continua funcional e totalmente compatível com projetos Java, o que o torna uma opção válida para este assignment.
 
+## Configuração do ficheiro build.xml
+
+De forma a iniciar o projeto, foi necessário configurar manualmente a base do ficheiro build.xml, de forma a permitir a criação da estrutura de diretórios definida. Para além disso, foram descarregadas manualmente para o diretório `lib` as dependências necessárias.
+
+A introdução das várias propriedades nesta fase, permitiu definir os diferentes diretórios que posteriormente criamos com o target init.
+
+![ant_properties](imagens/ant_properties.png)
+
+Foram então criados os targets base do ficheiro(`init`, `clean`, `compile` e `jar`), de acordo com a figura abaixo:
+
+![init_ant](imagens/init_ant.png)
+
+O target "init", executado através do comando `ant init` levou à criação dos diretórios build e build/classes. Foi também criada um target "clean", que, quando executado, permite remover o diretório build criado após a execução do target "init".
+
+![ant_init_tree](imagens/ant_init_tree.png)
+
+Descrição dos elementos dos quatro targets:
+```
+init:
+
+- <mkdir> - cria o diretório ${classes.dir} 
 
 
-## Task backupSrcFiles
+clean:
 
-À semelhança do procedimento realizado em Gradle, foi criada no Ant uma task dedicada à criação de backups do diretório `src`, garantindo a preservação segura do código-fonte. Este target, denominado `backupSrcFiles`, gera automaticamente uma pasta de backup identificada por um timestamp, evitando a sobrescrição de versões anteriores e permitindo manter um histórico organizado das diferentes iterações do projeto.
+- <delete> - remove o diretório ${build.dir} e todo o seu conteúdo
+
+
+compile:
+
+- <mkdir> - cria o diretório ${test.classes.dir}
+
+- <javac> - compila os conteúdos do diretório ${src.dir} e coloca os ficheiros compilados em ${classes.dir}
+
+- <fileset> - seleciona todos os ficheiros dentro do diretório ${lib.dir} que sejam do tipo JAR 
+
+- <copy> - copia ficheiros do diretório src/main/classes para ${classes.dir}
+
+
+jar:
+
+- <jar> - cria ficheiro JAR no diretório de destino ${jar.dir} com o nome basic_demo.jar 
+
+- <fileset - seleciona os ficheiros a incluir no JAR
+
+- <manifest> - cria o ficheiro de metadados do JAR
+
+- <attribut> - adiciona atributo no manifest, indicando o nome e o nome da main class, permitindo a posterior execução do JAR 
+```
+
+Os targets "compile" e "jar" (que permitem compilar os ficheiros java, e criar um ficheiro do tipo JAR, respetivamente), quando executados, dão origem à seguinte estrutura:
+
+![ant_jar_tree](imagens/ant_jar_tree.png)
+
+
+## 7.2. Tarefa runServer - EM PROGRESSO
+
+Foi criada a branch: ewfrgthy
+
+Introduziu-se a configuração da target runServer no ficheiro build.xml:
+
+```
+<!-- Executar servidor -->
+<target name="runServer" depends="jar">
+    <java classname="basic_demo.ChatServerApp" fork="true">
+        <classpath>
+            <pathelement path="${jar.dir}/basic_demo.jar"/>
+            <fileset dir="${lib.dir}" includes="*.jar"/>
+        </classpath>
+        <arg value="59001"/>
+    </java>
+</target>
+```
+
+Esta target depende da execução da target "jar"
+
+Para executar esta target, utiliza-se o comando:
+
+`ant runServer`
+
+O output é:
+
+```
+Buildfile: /home/rafaelar/devops2526-1252002-1251997/CA2/part1/ant_basic_demo/build.xml
+
+init:
+[mkdir] Created dir: /home/rafaelar/devops2526-1252002-1251997/CA2/part1/ant_basic_demo/build/classes
+
+compile:
+[mkdir] Created dir: /home/rafaelar/devops2526-1252002-1251997/CA2/part1/ant_basic_demo/build/test-classes
+[javac] Compiling 5 source files to /home/rafaelar/devops2526-1252002-1251997/CA2/part1/ant_basic_demo/build/classes
+[copy] Copying 1 file to /home/rafaelar/devops2526-1252002-1251997/CA2/part1/ant_basic_demo/build/classes
+
+jar:
+[jar] Building jar: /home/rafaelar/devops2526-1252002-1251997/CA2/part1/ant_basic_demo/build/libs/basic_demo.jar
+
+runServer:
+     [java] The chat server is running...
+```
+
+
+## 7.3. Teste unitário - EM PROGRESSO
+
+Foi criado um teste unitário simples no diretório src/test/java, com o nome UnitTest.java.
+
+Com o objetivo de permitir a execução do teste, adicionaram-se duas novas targets ao ficheiro build.xml:
+
+* A primeira, "compileTests", que depende da target "compile", compila os testes, cenas
+
+```
+  <property name="test.classes.dir" value="${build.dir}/test-classes"/>
+  <property name="test.src.dir" value="src/test/java"/>
+
+
+ <!-- Compilar testes -->
+    <target name="compileTests" depends="compile">
+        <javac srcdir="${test.src.dir}" destdir="${test.classes.dir}" includeantruntime="false">
+            <classpath>
+                <pathelement path="${classes.dir}"/>
+                <fileset dir="${lib.dir}">
+                    <include name="junit-4.13.2.jar"/>
+                    <include name="hamcrest-core-1.3.jar"/>
+                </fileset>
+            </classpath>
+        </javac>
+    </target>
+```
+
+* A segunda target incluída, "test", depende da primeira e procede à execução dos testes.
+
+```
+    <!-- Executar testes -->
+    <target name="test" depends="compileTests">
+        <mkdir dir="${build.dir}/test-reports"/>
+        <junit fork="true" printsummary="yes">
+            <classpath>
+                <pathelement path="${classes.dir}"/>
+                <pathelement path="${test.classes.dir}"/>
+                <fileset dir="${lib.dir}">
+                    <include name="junit-4.13.2.jar"/>
+                    <include name="hamcrest-core-1.3.jar"/>
+                </fileset>
+            </classpath>
+            <formatter type="plain"/>
+            <batchtest todir="${build.dir}/test-reports">
+                <fileset dir="${test.classes.dir}">
+                    <include name="/*Test.class"/>
+                </fileset>
+            </batchtest>
+        </junit>
+    </target>
+```
+
+Para executar esta target, utilizamos o comando:
+
+`ant test`
+
+Este comando devolve:
+
+```
+Buildfile: /home/rafaelar/devops2526-1252002-1251997/CA2/part1/ant_basic_demo/build.xml
+
+init:
+[mkdir] Created dir: /home/rafaelar/devops2526-1252002-1251997/CA2/part1/ant_basic_demo/build/classes
+
+compile:
+[mkdir] Created dir: /home/rafaelar/devops2526-1252002-1251997/CA2/part1/ant_basic_demo/build/test-classes
+[javac] Compiling 5 source files to /home/rafaelar/devops2526-1252002-1251997/CA2/part1/ant_basic_demo/build/classes
+[copy] Copying 1 file to /home/rafaelar/devops2526-1252002-1251997/CA2/part1/ant_basic_demo/build/classes
+
+compileTests:
+[javac] /home/rafaelar/devops2526-1252002-1251997/CA2/part1/ant_basic_demo/build.xml:32: warning: 'includeantruntime' was not set, defaulting to build.sysclasspath=last; set to false for repeatable builds
+[javac] Compiling 1 source file to /home/rafaelar/devops2526-1252002-1251997/CA2/part1/ant_basic_demo/build/test-classes
+
+test:
+[mkdir] Created dir: /home/rafaelar/devops2526-1252002-1251997/CA2/part1/ant_basic_demo/build/test-reports
+
+BUILD SUCCESSFUL
+Total time: 1 second
+```
+
+---
+
+---
+
+## Target backupSrcFiles
+
+À semelhança do procedimento realizado em Gradle, foi criada no Ant uma target dedicada à criação de backups do diretório `src`, garantindo a preservação segura do código-fonte. Este target, denominado `backupSrcFiles`, gera automaticamente uma pasta de backup identificada por um timestamp, evitando a sobrescrição de versões anteriores e permitindo manter um histórico organizado das diferentes iterações do projeto.
 
 Para assegurar que cada backup é guardado com um nome único, foi primeiro definida no ficheiro `build.xml` uma propriedade baseada num timestamp. Esta propriedade é responsável por gerar uma marca temporal que identifica cada versão do backup, garantindo que nenhuma execução substitui ficheiros previamente armazenados.
 
@@ -340,7 +542,7 @@ Após a execução, é criada automaticamente uma nova pasta de backup contendo 
 
 
 
-## Task ZIP Archive
+## Target ZIP Archive
 
 Para permitir a compressão do backup num ficheiro ZIP, foi adicionado ao ficheiro `build.xml` um target denominado `archive`. Este target tem como função comprimir a pasta de backup previamente gerada, produzindo um ficheiro .zip organizado e identificado pela data e hora da execução.
 
@@ -381,11 +583,7 @@ No Ant, é necessário que o programador instale manualmente a versão correta d
 Isto significa que, por padrão, o Ant não garante reprodutibilidade do ambiente de build. A consistência entre máquinas depende exclusivamente da configuração manual feita pelos utilizadores. Consequentemente, pequenas diferenças de versão ou configuração podem originar comportamentos diferentes durante a compilação ou execução do projeto — algo que o Gradle evita.
 
 
-
-
-
-
-
+# Parte 2
 
 
 
