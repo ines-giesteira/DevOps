@@ -151,7 +151,7 @@ Este comando assegura a compilação do projeto e executa a classe ChatServerApp
 
 Foi adicionada ao projeto a dependência necessária para executar testes unitários com JUnit. A configuração no ficheiro build.gradle ficou da seguinte forma:
 
-![alt text](image-1.png)
+![Teste Unitário](imagens/Dependencia_Teste_Unitario.png)
 
 ```
 - testImplementation: indica que a biblioteca será utilizada apenas no contexto de testes. Isto significa que a dependência não será incluída no classpath de produção, sendo carregada apenas quando as tasks de teste forem executadas.
@@ -161,7 +161,7 @@ Foi adicionada ao projeto a dependência necessária para executar testes unitá
 
 De seguida, foi criada uma classe simples de teste para validar a correta configuração do ambiente de testes:
 
-![alt text](image-2.png)
+![Teste Unitário](imagens/Teste_Unitario.png)
 
 
 Este teste simples verifica se o ambiente de testes foi corretamente configurado, confirmando que as asserções do JUnit estão a ser executadas conforme esperado.
@@ -177,7 +177,7 @@ Este comando compila os testes, executa-os e apresenta um relatório detalhado n
 ```
 build/reports/tests/test/
 ```
-![alt text](image-12.png)
+![Teste Unitário](imagens/Build_Report_Tests.png)
 
 
 Dentro desta pasta encontra-se o ficheiro index.html, que apresenta o relatório dos testes numa interface gráfica acessível através do navegador. Este ficheiro inclui:
@@ -192,7 +192,7 @@ Dentro desta pasta encontra-se o ficheiro index.html, que apresenta o relatório
 
 Através deste relatório, é possível obter uma visão clara e organizada do estado dos testes do projeto, facilitando a identificação e correção de eventuais problemas.
 
-![alt text](image-13.png)
+![Relatório de Testes](imagens/Index.png)
 
 ## Task backupSrcFiles
 
@@ -200,8 +200,7 @@ Foi implementada uma nova task destinada a gerar backups do diretório `src`, ut
 
 A task adicionada ao ficheiro build.gradle tem a seguinte configuração:
 
-
-![alt text](image-3.png)
+![Backup_files](imagens/Backup_files.png)
 
 
 A configuração da task funciona da seguinte forma:
@@ -224,7 +223,7 @@ Para executar o processo de backup através da task criada no Gradle, basta util
 
 Após a execução, será criada uma nova pasta no diretório `backup/`, contendo uma cópia atualizada de todos os ficheiros presentes em `src`.
 
-![alt text](image-14.png)
+![Backup_project_tree](imagens/Backup_project_tree.png)
 
 
 ## Task archive (ZIP do backup)
@@ -233,8 +232,7 @@ Após a implementação da task `backupSrcFiles`, foi criada uma segunda task de
 
 A task implementada no ficheiro build.gradle apresenta a seguinte configuração:
 
-![alt text](image-4.png)
-
+![ArchiveZip](imagens/ArchiveZip.png)
 
 Principais elementos da configuração:
 
@@ -263,7 +261,7 @@ Para gerar o ficheiro ZIP, basta executar o comando:
 
 No final da execução, o ficheiro compactado é colocado no diretório `archiveBackup/`, com um nome que inclui a data atual, garantindo a criação de versões arquivadas e preservando o histórico de backups.
 
-![alt text](image-15.png)
+![archiveBackup_Project_Tree](imagens/archiveBackup_Project_Tree.png)
 
 
 ## Gradle Wrapper \& JDK Toolchain
@@ -278,7 +276,7 @@ O JDK Toolchain garante que o projeto é compilado e executado com a versão cor
 
 Output gerado:
 
-![alt text](image-5.png)
+![WrapperToolchain](imagens/WrapperToolchain.png)
 
 
 
@@ -299,7 +297,7 @@ Para assegurar que cada backup é guardado com um nome único, foi primeiro defi
 
 A configuração adicionada ao ficheiro `build.xml` foi a seguinte:
 
-![alt text](image-6.png)
+![timestamp_Ant](imagens/timestamp_Ant.png)
 
 Descrição dos elementos:
 
@@ -316,7 +314,7 @@ Esta propriedade é fundamental para que cada backup seja armazenado num diretó
 
 Após a definição do timestamp, foi criado o target responsável por gerar o backup propriamente dito:
 
-![alt text](image-7.png)
+![backup_ant](imagens/backup_ant.png)
 
 
 
@@ -338,7 +336,8 @@ ant backupSrcFiles
 
 Após a execução, é criada automaticamente uma nova pasta de backup contendo todos os ficheiros presentes no diretório `src`, confirmando que a task funciona como esperado.
 
-![alt text](image-8.png)
+![backup_tree_Ant](imagens/backup_tree_Ant.png)
+
 
 
 ## Task ZIP Archive
@@ -346,7 +345,7 @@ Após a execução, é criada automaticamente uma nova pasta de backup contendo 
 Para permitir a compressão do backup num ficheiro ZIP, foi adicionado ao ficheiro `build.xml` um target denominado `archive`. Este target tem como função comprimir a pasta de backup previamente gerada, produzindo um ficheiro .zip organizado e identificado pela data e hora da execução.
 
 A configuração introduzida no ficheiro é a seguinte:
-![alt text](image-9.png)
+![ZIP_ant](imagens/ZIP_ant.png)
 
 
 Descrição dos elementos utilizados:
@@ -365,7 +364,7 @@ ant archive
 
 Após a execução, foi criado automaticamente o arquivo ZIP dentro da pasta archiveBackup.
 
-![alt text](image-10.png)
+![archiveBackup_tree_ant](imagens/archiveBackup_tree_ant.png)
 
 ## Gradle Wrapper & JDK Toolchain
 
@@ -380,6 +379,7 @@ No Ant, é necessário que o programador instale manualmente a versão correta d
 
 
 Isto significa que, por padrão, o Ant não garante reprodutibilidade do ambiente de build. A consistência entre máquinas depende exclusivamente da configuração manual feita pelos utilizadores. Consequentemente, pequenas diferenças de versão ou configuração podem originar comportamentos diferentes durante a compilação ou execução do projeto — algo que o Gradle evita.
+
 
 
 
