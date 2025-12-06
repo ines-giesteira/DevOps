@@ -20,11 +20,21 @@
     <!-- Main application class -->
     <property name="main-class" value="payroll.PayrollApplication"/>
 
-    <!--       LOAD IVY TASKS      -->
+    <!-- Deployment directory -->
+    <property name="deployment.dir" value="${build.dir}/deployment"/>
 
+
+    <!--       LOAD IVY TASKS      -->
     <taskdef resource="org/apache/ivy/ant/antlib.xml">
         <classpath path="/usr/share/java/ivy.jar"/>
     </taskdef>
+
+    <!--       GET TIMESTAMPS AND VERSION     -->
+    <tstamp>
+        <format property="build.timestamp" pattern="yyyy-MM-dd HH:mm:ss"/>
+    </tstamp>
+
+    <property name="app.version" value="0.1.0"/>
 
     <!--        INIT TARGET        -->
 
@@ -126,6 +136,38 @@
 
     <target name="runApplication" depends="fatJar">
         <java jar="${jar.dir}/app-fat.jar" fork="true" failonerror="true"/>
+    </target>
+
+    <!--       TARGET DEPLOYTODEV      -->
+     <target name="deployment" description="Deploys application to DEV environment">
+
+         <!--       Deletes the deployment directory      -->
+        <delete dir="${build.dir}"/>
+
+         <!--       Copies the main application artifact into deployment directory      -->
+        <mkdir dir="${build.dir}/deployment"/>
+        <copy todir="${build.dir}/deployment">
+            <fileset dir="" includes="**/*.jar"/>
+        </copy>
+
+         <!--       Copies dependencies into deployment/lib directory      -->
+        <mkdir dir="${build.dir}/deployment/lib"/>
+        <copy todir="${build.dir}/deployment/lib">
+            <fileset dir="${lib.dir}"/>
+        </copy>
+
+         <!--       Copies configuration file into directory and replaces tokens     -->
+        <copy todir="${build.dir}/deployment">
+            <fileset file="src/main/resources/application.properties"/>
+            <filterset>
+                <filter token="version" value="${app.version}"/>
+                <filter token="timeStamp" value="${build.timestamp}"/>
+            </filterset>
+        </copy>
+    </target>
+
+    <target name="deployToDev" depends="deployment" description="Sends completion message if deployment is successfully completed">
+        <echo message="Deployment complete at ${deployment.dir}"/>
     </target>
 
 </project>
