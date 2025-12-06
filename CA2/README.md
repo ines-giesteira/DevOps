@@ -118,7 +118,7 @@ Seguindo as instruções presentes no readme.md da aplicação fornecida, proced
 
 Implementada a nova task runServer no ficheiro build.gradle
 
-![alt text](image.png)
+![Task RunServer](imagens/Task_RunServer.png)
 
 A task é do tipo `JavaExec`, permitindo que o Gradle execute diretamente uma aplicação Java sem necessidade de recorrer à linha de comandos ou a um IDE. 
 
@@ -380,6 +380,7 @@ No Ant, é necessário que o programador instale manualmente a versão correta d
 
 
 Isto significa que, por padrão, o Ant não garante reprodutibilidade do ambiente de build. A consistência entre máquinas depende exclusivamente da configuração manual feita pelos utilizadores. Consequentemente, pequenas diferenças de versão ou configuração podem originar comportamentos diferentes durante a compilação ou execução do projeto — algo que o Gradle evita.
+
 
 
 
