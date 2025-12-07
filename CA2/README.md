@@ -547,6 +547,8 @@ Execução da task:
 
 Como alternativa tecnológica ao Gradle, foi selecionada a ferramenta Apache Ant. Ant é um sistema de automação de builds baseado em XML que permite definir e encadear tarefas automatizadas, como compilação, execução de testes, cópia de ficheiros e geração de artefactos. Apesar de ser anterior a Gradle e menos utilizado no ecossistema moderno, continua funcional e totalmente compatível com projetos Java, o que o torna uma opção válida para este assignment.
 
+## Parte 1 - Ant
+
 ## Configuração do ficheiro build.xml
 
 De forma a iniciar o projeto, foi necessário configurar manualmente a base do ficheiro build.xml, de forma a permitir a criação da estrutura de diretórios definida. Para além disso, foram descarregadas manualmente para o diretório `lib` as dependências necessárias.
@@ -777,7 +779,7 @@ ant backupSrcFiles
 ```
 
 
-Após a execução, é criada automaticamente uma nova pasta de backup contendo todos os ficheiros presentes no diretório `src`, confirmando que a task funciona como esperado.
+Após a execução, é criada automaticamente uma nova pasta de backup contendo todos os ficheiros presentes no diretório `src`, confirmando que a target funciona como esperado.
 
 ![backup_tree_Ant](imagens/backup_tree_Ant.png)
 
@@ -825,6 +827,316 @@ Isto significa que, por padrão, o Ant não garante reprodutibilidade do ambient
 
 
 # Parte 2
+
+A alternativa tecnológica escolhida para substituir o Maven ou o Gradle foi Apache Ant, em conjunto com Apache Ivy para gestão de dependências.
+Esta secção descreve como o projeto Building REST Services with Spring foi convertido de Maven para Ant, incluindo a configuração do sistema de dependências, tarefas de build, criação de JARs e execução da aplicação.
+
+## Estrutura base do projeto ANT
+
+Para migrar para Ant, foi necessário substituir toda a lógica de build do Maven por:
+
+- um ficheiro build.xml, contendo targets Ant,
+
+- um ficheiro ivy.xml, contendo as dependências anteriormente definidas em pom.xml,
+
+- configuração de diretórios e targets equivalentes ao processo de build Maven.
+
+O objetivo era garantir que Ant conseguia compilar, gerar o JAR e executar a aplicação, tal como Maven faria.
+
+A estrutura necessária para Ant foi organizada da seguinte forma:
+
+
+![tree_ant](imagens/tree_ant.png)
+
+Assim como Maven utiliza um ciclo de vida pré-definido, em Ant foi necessário criar manualmente targets que substituem:
+
+- mvn clean
+
+- mvn compile
+
+- mvn package
+
+- mvn spring-boot:run
+
+## Configuração do ivy.xml
+
+A gestão de dependências é a parte mais crítica quando se migra um projeto Spring Boot de Maven para Ant, porque o Maven tem um sistema de dependências nativo (`pom.xml`) e o Ant não tem suporte nativo a dependências, ou seja, o Ivy precisa de ser configurado manualmente para desempenhar o papel que o Maven faz automaticamente
+
+As dependências incluíram:
+- Spring Boot Web
+
+- Spring Data JPA
+
+- Spring HATEOAS
+
+- Spring Boot Loader
+
+- H2 Database
+
+- Guava 
+
+## Configuração do build.xml
+
+O ficheiro `build.xml` é o elemento central quando se substitui o Maven por Ant.
+Enquanto o Maven possui um ciclo de vida pré-definido (clean → compile → package → install), o Ant exige que todas as fases do build sejam explicitamente definidas.
+
+## Estrutura geral do build.xml
+
+O `build.xml` começa com a definição do projeto e das bibliotecas Ant/Ivy necessárias:
+
+![build](imagens/build_ivy_2.png)
+
+```
+- default="resolve" - Define a target que será executada caso o utilizador execute o comando 'ant'. Neste caso, a primeira ação do build será resolver dependências;
+
+- Namespace ivy - Este namespace habilita o uso das target fornecidas pelo Apache Ivy, como ivy:resolve (resolve as dependências definidas no ficheiro ivy.xml) e ivy:retrieve (descarrega e organiza os JARs das dependências num diretório local).
+```
+
+## Declaração de Properties
+As properties funcionam como variáveis globais reutilizáveis no build:
+
+![build](imagens/properties.png)
+
+Funções das propriedades:
+```
+- src.dir: Localização do código fonte (substitui Maven src/main/java).
+
+- build.dir: Pasta de output de todo o build.
+
+- classes.dir: Onde ficam as classes compiladas.
+
+- lib.dir: Onde o Ivy coloca os JARs das dependências.
+
+- jar.dir: Onde serão colocados os artefactos finais (thin e fat JARs).
+
+- main-class: Necessário para o manifesto do JAR executável.
+```
+Estas variáveis tornam o ficheiro mais limpo, reutilizável e fácil de manter.
+
+## Carregamento do Ivy (gestor de dependências)
+Como o Ant não tem suporte nativo para dependências, é necessário carregar o Ivy manualmente:
+![build](imagens/ConfigIvy.png)
+
+Tem a função de:
+
+- Registar as targets ivy:resolve e ivy:retrieve.
+
+- Permite ao Ant usar o ficheiro ivy.xml.
+
+Sem esta configuração, o Ant não saberia como importar dependências.
+
+## Target init
+
+A primeira target configurada no `build.xml` foi a `init`, responsável por criar todos os diretórios necessários antes de iniciar o processo de build.
+O Ant não cria diretórios automaticamente, ao contrário do Maven e Gradle, por isso esta target assegura que a estrutura de build está corretamente preparada.
+
+![build](imagens/init.png)
+
+Principais elementos da configuração:
+
+```
+- <mkdir> — cria diretórios caso ainda não existam.
+
+- lib/ — diretório onde o Ivy irá guardar as dependências resolvidas.
+
+- ${classes.dir} — diretório onde serão armazenadas as classes compiladas.
+
+- ${jar.dir} — diretório onde serão colocados os ficheiros JAR gerados.
+```
+
+Para executar apenas esta target:
+```
+ant init
+```
+
+A estrutura criada garante que o restante processo de build decorre sem erros relacionados com diretórios inexistentes.
+
+![build](imagens/ant init.png)
+
+## Target resolve (Resolução das Dependências)
+A target resolve desempenha uma função equivalente ao que o Maven faria automaticamente: descarregar e organizar todas as dependências externas declaradas no ficheiro `ivy.xml`.
+
+![build](imagens/resolvedependencies.png)
+
+Principais elementos da configuração:
+```
+- <ivy:resolve> — lê o ficheiro ivy.xml e identifica todas as dependências necessárias.
+
+- <ivy:retrieve> — descarrega os JARs e guarda-os em lib/default, seguindo o padrão definido.
+
+- pattern="lib/[conf]/[artifact]-[type]-[revision].[ext]" — garante uma estrutura consistente para os artefactos.
+```
+
+Execução da target:
+```
+ant resolve
+```
+
+Após a execução, o diretório `lib/default` contém todas as dependências utilizadas no projeto Spring Boot.
+
+![build](imagens/jar_ant.png)
+
+
+## Target clean (Limpeza do Build)
+
+Esta target remove completamente a pasta build/, funcionando como o equivalente ao comando mvn clean ou ./gradlew clean.
+
+![build](imagens/clean_target.png)
+
+Principais elementos:
+```
+- <delete dir="${build.dir}"/> — apaga todos os artefactos gerados anteriormente.
+```
+
+Execução:
+```
+ant clean
+```
+
+É recomendada antes de uma compilação completa, garantindo que não existem artefactos obsoletos.
+
+## Target compile (Compilação do Projeto)
+A target `compile` é responsável por compilar o código fonte Java, bem como copiar os recursos da aplicação.
+
+![build](imagens/target_compile.png)
+
+Principais elementos:
+```
+- dependsOn resolve — garante que as dependências já foram descarregadas.
+
+- <javac> — compila todo o código presente em src/main/java.
+
+- compilerarg "--release 17" — compila o código para Java 17.
+
+- compilerarg "-parameters" — necessário para funcionalidades de reflexão utilizadas pelo Spring.
+
+- <classpath> — inclui todas as dependências descarregadas pelo Ivy.
+
+- <copy> — copia ficheiros estáticos de src/main/resources para as classes compiladas.
+```
+
+Execução:
+
+```
+ant compile
+```
+
+No final, todas as classes ficam disponíveis em build/classes/.
+
+![build](imagens/compiletree.png)
+
+## Target thinJar (Construção do JAR Básico)
+
+A target thinJar gera um JAR simples, semelhante ao JAR gerado pelo Maven sem o plugin de Spring Boot.
+
+![build](imagens/thinJar.png)
+
+Principais elementos:
+```
+- dependsOn compile — garante que todas as classes estão compiladas.
+
+- <jar destfile="thin_app.jar"> — cria o artefacto JAR básico.
+
+- <manifest> Main-Class — define a classe principal da aplicação.
+
+- basedir="${classes.dir}" — inclui apenas as classes compiladas no JAR.
+```
+
+Execução:
+```
+ant thinJar
+```
+
+Este JAR não é executável sem dependências, mas serve como artefacto base.
+
+![build](imagens/thinJartree.png)
+
+## Target fatJar (Construção do JAR Executável Spring Boot)
+
+A target mais complexa do build é a fatJar, que recria manualmente o comportamento do plugin spring-boot:repackage utilizado no Maven.
+
+![build](imagens/fatJar1.png)
+
+![build](imagens/fatJar2.png)
+
+Principais elementos:
+```
+- Criação da estrutura BOOT-INF/classes e BOOT-INF/lib — exigida por JARs Spring Boot.
+
+- <copy> classes → BOOT-INF/classes — adiciona o bytecode da aplicação.
+
+- <copy> dependências → BOOT-INF/lib — adiciona todas as dependências resolvidas pelo Ivy.
+
+- <unzip> spring-boot-loader — extrai o loader necessário para a execução do JAR.
+
+- <jar> destfile="app-fat.jar" — cria o JAR final executável.
+
+- Manifesto:
+    Main-Class = org.springframework.boot.loader.JarLauncher
+    Start-Class = payroll.PayrollApplication
+```
+
+Execução:
+```
+ant fatJar
+```
+![build](imagens/fatJarTree.png)
+
+Após gerar o fat jar, este pode ser executado com:
+```
+java -jar build/libs/app-fat.jar
+```
+
+## Target runApplication (Execução da Aplicação)
+A target runApplication automatiza o arranque da aplicação Spring Boot, funcionando como o equivalente ao mvn spring-boot:run.
+
+![build](imagens/runApplication.png)
+
+Principais elementos:
+```
+- dependsOn fatJar — garante que a versão mais recente do JAR executável é sempre utilizada.
+
+- <java jar="app-fat.jar" fork="true"> — executa a aplicação num processo separado.
+```
+
+Execução:
+```
+ant runApplication
+```
+
+O servidor embutido é iniciado e a aplicação fica disponível em:
+```
+http://localhost:8080/employees
+```
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
