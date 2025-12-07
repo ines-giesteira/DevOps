@@ -131,7 +131,11 @@ Esta preparação inicial permitiu estabelecer uma estrutura organizada e alinha
 
 ## 1.2 Task runClient
 
-Seguindo as instruções presentes no readme.md da aplicação fornecida, procedeu-se à compilação do projeto, à execução do servidor e à abertura de vários clientes através das tasks disponibilizadas. Após iniciar o servidor e ligar diferentes clientes, foi possível experimentar o funcionamento do chat multithreaded, testar a atribuição de nomes únicos e observar a difusão das mensagens entre os utilizadores.
+Seguindo as instruções presentes no README.md da aplicação fornecida, procedeu-se à compilação do projeto, à execução do servidor e à abertura de vários clientes através das tasks disponibilizadas. Após iniciar o servidor e ligar diferentes clientes, foi possível experimentar o funcionamento do chat multithreaded, testar a atribuição de nomes únicos e observar a difusão das mensagens entre os utilizadores.
+
+![chatter](imagens/chatter.png)
+
+![chatter mensagem](imagens/chatter_mensagem.png)
 
 
 ## 1.3 Task runServer
@@ -164,7 +168,6 @@ Após a implementação, o servidor pode ser iniciado através do comando:
 ```
 
 Este comando assegura a compilação do projeto e executa a classe ChatServerApp, iniciando o servidor na porta 59001.
-
 
 ## 1.4 Teste unitário
 
@@ -547,7 +550,23 @@ Execução da task:
 
 Como alternativa tecnológica ao Gradle, foi selecionada a ferramenta Apache Ant. Ant é um sistema de automação de builds baseado em XML que permite definir e encadear tarefas automatizadas, como compilação, execução de testes, cópia de ficheiros e geração de artefactos. Apesar de ser anterior a Gradle e menos utilizado no ecossistema moderno, continua funcional e totalmente compatível com projetos Java, o que o torna uma opção válida para este assignment.
 
+| Funcionalidade | Ant          | Maven       | Gradle            |
+|----------------|--------------|-------------|-------------------|
+| Configuração   | XML          | XML (POM)   | DSL Groovy/Kotlin |
+| Dependências   | Manual/Ivy   | Automáticas | Automáticas        |
+| Convenção      | Nenhuma      | Forte       | Flexível          |
+| Velocidade     | Moderada     | Lenta       | Rápida            |
+| Curva de Aprendizagem | Baixa | Média       | Alta              |
+| Verbosidade    | Alta         | Média       | Baixa             |
+
+
 # ANT
+
+## Introdução à ferramente Ant
+
+À semelhança do Gradle, o Ant é uma ferramenta de automação de builds para projetos Java,
+
+
 # 4. Parte 1 
 Na primeira parte da alternativa tecnológica foi explorado o Apache Ant como ferramenta de build, com o objetivo de compreender e reproduzir manualmente tarefas essenciais normalmente automatizadas por ferramentas modernas como Maven ou Gradle.
 
@@ -567,7 +586,7 @@ O target "init", executado através do comando `ant init` levou à criação dos
 
 ![ant_init_tree](imagens/ant_init_tree.png)
 
-Descrição dos elementos dos quatro targets:
+Descrição dos principais elementos dos quatro targets:
 ```
 init:
 
@@ -606,133 +625,72 @@ Os targets "compile" e "jar" (que permitem compilar os ficheiros java, e criar u
 ![ant_jar_tree](imagens/ant_jar_tree.png)
 
 
-## 4.2 Tarefa runServer - EM PROGRESSO
+## 4.2 Target runServer 
 
-Foi criada a branch: ewfrgthy
+Antes de configurar o target runServer, foi criado o target runClient (que pode ser executado com o comando `ant runClient`), com a seguinte configuração:
 
-Introduziu-se a configuração da target runServer no ficheiro build.xml:
+![ant_runClient](imagens/ant_runClient.png)
 
-```
-<!-- Executar servidor -->
-<target name="runServer" depends="jar">
-    <java classname="basic_demo.ChatServerApp" fork="true">
-        <classpath>
-            <pathelement path="${jar.dir}/basic_demo.jar"/>
-            <fileset dir="${lib.dir}" includes="*.jar"/>
-        </classpath>
-        <arg value="59001"/>
-    </java>
-</target>
-```
 
-Esta target depende da execução da target "jar"
 
-Para executar esta target, utiliza-se o comando:
+De seguida, introduziu-se a configuração da target runServer no ficheiro build.xml:
 
-`ant runServer`
+![ant_runServer](imagens/ant_runServer.png)
 
-O output é:
+Descrição dos principais elementos de ambos os targets:
 
 ```
-Buildfile: /home/rafaelar/devops2526-1252002-1251997/CA2/part1/ant_basic_demo/build.xml
+- <java> - identifica a classe do projeto java que contém o método main()
 
-init:
-[mkdir] Created dir: /home/rafaelar/devops2526-1252002-1251997/CA2/part1/ant_basic_demo/build/classes
+- fork="true" - executa o programa Java num novo processo separado, tendo em conta que a aplicação inclui cliente e servidor
 
-compile:
-[mkdir] Created dir: /home/rafaelar/devops2526-1252002-1251997/CA2/part1/ant_basic_demo/build/test-classes
-[javac] Compiling 5 source files to /home/rafaelar/devops2526-1252002-1251997/CA2/part1/ant_basic_demo/build/classes
-[copy] Copying 1 file to /home/rafaelar/devops2526-1252002-1251997/CA2/part1/ant_basic_demo/build/classes
+- <classpath> - define classpath utilizado aquando da execução do Java
 
-jar:
-[jar] Building jar: /home/rafaelar/devops2526-1252002-1251997/CA2/part1/ant_basic_demo/build/libs/basic_demo.jar
+- <pathelement> - adiciona ficheiro JAR basic_demo.jar ao diretório ${jar.dir}
 
-runServer:
-     [java] The chat server is running...
+- <fileset> - seleciona todos os ficheiros no diretório ${lib.dir} que incluam a extensão .jar
+
+- <arg> - identifica argumentos utilizados no método main(String[] args), neste caso para identificar o endereço e o porto do servidor
 ```
 
+Ambos os targets dependem da execução do target `jar`, de forma a garantir a compilação dos ficheiros java e a criação do ficheiro JAR.
 
-## 4.3 Teste unitário - EM PROGRESSO
+Para executar este target, utiliza-se o comando `ant runServer`.
+
+
+## 4.3 Teste unitário 
 
 Foi criado um teste unitário simples no diretório src/test/java, com o nome UnitTest.java.
 
-Com o objetivo de permitir a execução do teste, adicionaram-se duas novas targets ao ficheiro build.xml:
+Com o objetivo de permitir a execução do teste, adicionaram-se dois novos targets ao ficheiro build.xml:
 
-* A primeira, "compileTests", que depende da target "compile", compila os testes, cenas
+* O primeiro, "compileTests", que depende do target "compile", compila os testes:
 
-```
-  <property name="test.classes.dir" value="${build.dir}/test-classes"/>
-  <property name="test.src.dir" value="src/test/java"/>
+![ant_compileTests_target](imagens/ant_compileTests_target.png)
 
-
- <!-- Compilar testes -->
-    <target name="compileTests" depends="compile">
-        <javac srcdir="${test.src.dir}" destdir="${test.classes.dir}" includeantruntime="false">
-            <classpath>
-                <pathelement path="${classes.dir}"/>
-                <fileset dir="${lib.dir}">
-                    <include name="junit-4.13.2.jar"/>
-                    <include name="hamcrest-core-1.3.jar"/>
-                </fileset>
-            </classpath>
-        </javac>
-    </target>
-```
-
-* A segunda target incluída, "test", depende da primeira e procede à execução dos testes.
+Descrição dos principais elementos:
 
 ```
-    <!-- Executar testes -->
-    <target name="test" depends="compileTests">
-        <mkdir dir="${build.dir}/test-reports"/>
-        <junit fork="true" printsummary="yes">
-            <classpath>
-                <pathelement path="${classes.dir}"/>
-                <pathelement path="${test.classes.dir}"/>
-                <fileset dir="${lib.dir}">
-                    <include name="junit-4.13.2.jar"/>
-                    <include name="hamcrest-core-1.3.jar"/>
-                </fileset>
-            </classpath>
-            <formatter type="plain"/>
-            <batchtest todir="${build.dir}/test-reports">
-                <fileset dir="${test.classes.dir}">
-                    <include name="/*Test.class"/>
-                </fileset>
-            </batchtest>
-        </junit>
-    </target>
+s
 ```
 
-Para executar esta target, utilizamos o comando:
 
-`ant test`
+* O segundo target incluído, "test", depende do primeiro e permite a execução do teste.
 
-Este comando devolve:
+![ant_test_target](imagens/ant_test_target.png)
+
+Descrição dos principais elementos:
 
 ```
-Buildfile: /home/rafaelar/devops2526-1252002-1251997/CA2/part1/ant_basic_demo/build.xml
-
-init:
-[mkdir] Created dir: /home/rafaelar/devops2526-1252002-1251997/CA2/part1/ant_basic_demo/build/classes
-
-compile:
-[mkdir] Created dir: /home/rafaelar/devops2526-1252002-1251997/CA2/part1/ant_basic_demo/build/test-classes
-[javac] Compiling 5 source files to /home/rafaelar/devops2526-1252002-1251997/CA2/part1/ant_basic_demo/build/classes
-[copy] Copying 1 file to /home/rafaelar/devops2526-1252002-1251997/CA2/part1/ant_basic_demo/build/classes
-
-compileTests:
-[javac] /home/rafaelar/devops2526-1252002-1251997/CA2/part1/ant_basic_demo/build.xml:32: warning: 'includeantruntime' was not set, defaulting to build.sysclasspath=last; set to false for repeatable builds
-[javac] Compiling 1 source file to /home/rafaelar/devops2526-1252002-1251997/CA2/part1/ant_basic_demo/build/test-classes
-
-test:
-[mkdir] Created dir: /home/rafaelar/devops2526-1252002-1251997/CA2/part1/ant_basic_demo/build/test-reports
-
-BUILD SUCCESSFUL
-Total time: 1 second
+s
 ```
 
----
+Para executar este target, utilizamos o comando `ant test`.
+
+Este comando resulta na criação da estrutura de diretórios e ficheiros representada abaixo
+
+![ant_test.png](imagens/ant_test.png)
+
 
 ---
 
@@ -951,7 +909,7 @@ ant init
 
 A estrutura criada garante que o restante processo de build decorre sem erros relacionados com diretórios inexistentes.
 
-![build](imagens/ant_init.png)
+![build](imagens/ant init.png)
 
 ### 5.3.5 Target resolve (Resolução das Dependências)
 A target resolve desempenha uma função equivalente ao que o Maven faria automaticamente: descarregar e organizar todas as dependências externas declaradas no ficheiro `ivy.xml`.
@@ -1109,6 +1067,11 @@ O servidor embutido é iniciado e a aplicação fica disponível em:
 http://localhost:8080/employees
 ```
 
+## 5.9 Target DeployToDev 
+
+## 5.10 Target runDist
+
+## 5.11 Target javadoc
 
 
 
