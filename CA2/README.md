@@ -21,6 +21,8 @@
 
 ---
 
+# GRADLE
+
 ## Introdução à ferramenta Gradle
 
 O Gradle é uma ferramenta de automação de builds utilizada para compilar código, gerir dependências, executar testes e empacotar aplicações. Surge como uma evolução dos sistemas anteriores, combinando a flexibilidade do Ant com a organização e convenção do Maven, oferecendo uma solução mais moderna, eficiente e extensível.
@@ -113,13 +115,13 @@ Este sistema simplifica de forma significativa a gestão de bibliotecas externas
 
 # 
 
-# Parte 1 - Gradle
+# Parte 1
 
 A Parte 1 do trabalho teve como principal finalidade proporcionar um primeiro contacto prático com a ferramenta Gradle, permitindo compreender a sua estrutura, funcionamento e capacidade de automatização de tarefas.
 
 
 
-## Preparação do projeto no GitHub
+## 1.1 Preparação do projeto no GitHub
 
 A preparação do projeto no GitHub consistiu na criação de uma pasta específica para a Parte 1 do CA2 e na integração da aplicação base fornecida, garantindo a sua organização no repositório do grupo. Para desenvolver as funcionalidades de forma controlada, foram criados branches dedicados a cada tarefa, facilitando o isolamento de alterações e a gestão do código.
 
@@ -127,12 +129,12 @@ Foram também criadas tags para marcar as versões relevantes, permitindo um aco
 
 Esta preparação inicial permitiu estabelecer uma estrutura organizada e alinhada com boas práticas de versionamento, essencial para o desenvolvimento das restantes etapas da Parte 1.
 
-## Task runClient
+## 1.2 Task runClient
 
 Seguindo as instruções presentes no readme.md da aplicação fornecida, procedeu-se à compilação do projeto, à execução do servidor e à abertura de vários clientes através das tasks disponibilizadas. Após iniciar o servidor e ligar diferentes clientes, foi possível experimentar o funcionamento do chat multithreaded, testar a atribuição de nomes únicos e observar a difusão das mensagens entre os utilizadores.
 
 
-## Task runServer
+## 1.3 Task runServer
 
 
 Implementada a nova task runServer no ficheiro build.gradle
@@ -163,10 +165,8 @@ Após a implementação, o servidor pode ser iniciado através do comando:
 
 Este comando assegura a compilação do projeto e executa a classe ChatServerApp, iniciando o servidor na porta 59001.
 
-(COLOCAR IMAGEM DO CHAT)
 
-
-## Teste unitário
+## 1.4 Teste unitário
 
 Foi adicionada ao projeto a dependência necessária para executar testes unitários com JUnit. 
 
@@ -213,7 +213,7 @@ Através deste relatório, é possível obter uma visão clara e organizada do e
 
 ![Relatório de Testes](imagens/Index.png)
 
-## Task backupSrcFiles
+## 1.5 Task backupSrcFiles
 
 Foi implementada uma nova task destinada a gerar backups do diretório `src`, utilizando um nome baseado na data atual para garantir a preservação de diferentes versões.
 
@@ -245,7 +245,7 @@ Após a execução, será criada uma nova pasta no diretório `backup/`, contend
 ![Backup_project_tree](imagens/Backup_project_tree.png)
 
 
-## Task archive (ZIP do backup)
+## 1.6 Task archive (ZIP do backup)
 
 Após a implementação da task `backupSrcFiles`, foi criada uma segunda task destinada a gerar um ficheiro ZIP contendo o backup produzido. O objetivo é automatizar o processo de compressão e garantir que cada arquivo gerado é único, evitando sobrescrições.
 
@@ -283,7 +283,7 @@ No final da execução, o ficheiro compactado é colocado no diretório `archive
 ![archiveBackup_Project_Tree](imagens/archiveBackup_Project_Tree.png)
 
 
-## Gradle Wrapper \& JDK Toolchain
+## 1.7 Gradle Wrapper \& JDK Toolchain
 
 O Gradle Wrapper (gradlew) garante que todos os utilizadores do projeto utilizam exatamente a mesma versão do Gradle, sem necessidade de instalação manual na máquina. Isto assegura reprodutibilidade total do build.
 
@@ -301,11 +301,11 @@ Output gerado:
 
 O Gradle identifica vários JDKs, mas utiliza apenas o que corresponde ao languageVersion = 17, garantindo consistência do ambiente de build em qualquer máquina.
 
-# Parte 2 - Gradle
+# Parte 2
+A segunda parte do CA2 teve como objetivo principal converter a aplicação Spring Boot “Building REST Services with Spring” de Maven para Gradle, explorando o funcionamento do Gradle como ferramenta de build moderna e extensível.
+## 2.1. Criação do Projeto Base
 
-## 1. Criação do Projeto Base
-
-## 1.1 Inicialização do Projeto (SEM QUERER ESQUECI-ME QUE ESTA PARTE ERA TUA RAFA, MAS JA QUE ESCREVI ISTO, LÊ E VÊ SE GOSTAS E ACRESCENTA ALGO SE QUISERES)
+### 2.1.1 Inicialização do Projeto (SEM QUERER ESQUECI-ME QUE ESTA PARTE ERA TUA RAFA, MAS JA QUE ESCREVI ISTO, LÊ E VÊ SE GOSTAS E ACRESCENTA ALGO SE QUISERES)
 Para iniciar a Parte 2 do CA2, foi criada uma nova pasta dedicada exclusivamente ao desenvolvimento desta etapa. Dentro desta pasta, procedeu-se à criação de um projeto Gradle utilizando o comando:
 ```
 gradle init
@@ -323,9 +323,9 @@ A utilização do gradle init garante que o projeto parte de uma estrutura está
 
 Após a criação da estrutura inicial, o passo seguinte consistiu em substituir o conteúdo da pasta src/ pelo conteúdo da pasta links disponibilizada na aplicação Building REST Services with Spring.
 
-## Adição das dependências e plugins
+### 2.1.2 Adição das dependências e plugins
 
-## 2. Task deployToDev
+## 2.2 Task deployToDev
 
 A deployToDev é uma task personalizada criada para automatizar o processo de deployment da aplicação Spring Boot para um ambiente de desenvolvimento interno (DEV). Esta task foi construída utilizando tipos de tasks nativos do Gradle como Delete, Copy e filtros como ReplaceTokens.
 
@@ -335,7 +335,7 @@ O objetivo é garantir que o artefacto principal, as dependências necessárias 
 build/deployment/dev/
 ```
 
-## 2.1 Estrutura da Task deployToDev
+### 2.2.1 Estrutura da Task deployToDev
 
 A task final depende de várias subtarefas, executadas em sequência:
 
@@ -349,7 +349,7 @@ A task final depende de várias subtarefas, executadas em sequência:
 
 - deployToDev — task agregadora final
 
-## 2.2 Task deleteFiles
+## 2.3 Task deleteFiles
 
 Esta task remove o diretório build/deployment/dev, garantindo que o deployment é sempre feito numa pasta limpa:
 
@@ -366,7 +366,7 @@ Para executar apenas esta task:
 ./gradlew deleteFiles
 ```
 
-## 2.3 Task moveMainApp
+## 2.4 Task moveMainApp
 
 Esta task copia o JAR gerado pelo Spring Boot (bootJar) para o diretório de deployment:
 
@@ -393,7 +393,7 @@ Para executar:
 
 ![moveMainApp](imagens/moveMainAppTree.png)
 
-## 2.4 Task moveLibs
+## 2.5 Task moveLibs
 
 Para que a aplicação possa ser executada fora do Gradle, é necessário copiar também todas as dependências utilizadas em runtime.
 
@@ -418,7 +418,7 @@ Para executar:
 ![moveLibsTree](imagens/moveLibsTree.png)
 
 
-## 2.5 Task moveConfigFiles
+## 2.6 Task moveConfigFiles
 
 Para suportar configurações específicas do ambiente DEV, foi criada uma task dedicada a copiar os ficheiros *.properties para o diretório de deployment, aplicando substituição automática de tokens — como a versão da aplicação ou a data de build.
 
@@ -455,7 +455,7 @@ Ficheiro application.properties que resultou da task:
 
 ![moveConfigFiles](imagens/ResultadoMoveConfig.png)
 
-## Task deployToDev
+## 2.6 Task deployToDev
 
 Por fim, foi criada a task deployToDev, responsável por orquestrar todas as tasks anteriores num único comando:
 
@@ -474,7 +474,7 @@ Para executar todo o pipeline de deployment:
 ./gradlew deployToDev
 ```
 
-## Task runDist
+## 2.7 Task runDist
 
 A task `runDist` foi criada com o objetivo de executar a aplicação utilizando os scripts gerados pelo Gradle após a execução da task `installDist`. Esta abordagem simula um ambiente de distribuição real, onde a aplicação é executada a partir dos artefactos construídos num diretório de instalação.
 
@@ -506,7 +506,7 @@ Quando executada, a task inicializa automaticamente a distribuição e arranca a
 
 ![runDist](imagens/installDist.png)
 
-## Task javadoc
+## 2.8 Task javadoc
 
 Para automatizar o processo de criação de documentação técnica, foi criada a task runDoc, que gera o Javadoc do projeto e compacta-o num arquivo ZIP.
 
@@ -543,13 +543,15 @@ Execução da task:
 
 
 
-# ALTERNATIVA - Apache Ant - EM PROGRESSO
+# 3. ALTERNATIVA - Apache Ant - EM PROGRESSO
 
 Como alternativa tecnológica ao Gradle, foi selecionada a ferramenta Apache Ant. Ant é um sistema de automação de builds baseado em XML que permite definir e encadear tarefas automatizadas, como compilação, execução de testes, cópia de ficheiros e geração de artefactos. Apesar de ser anterior a Gradle e menos utilizado no ecossistema moderno, continua funcional e totalmente compatível com projetos Java, o que o torna uma opção válida para este assignment.
 
-## Parte 1 - Ant
+# ANT
+# 4. Parte 1 
+Na primeira parte da alternativa tecnológica foi explorado o Apache Ant como ferramenta de build, com o objetivo de compreender e reproduzir manualmente tarefas essenciais normalmente automatizadas por ferramentas modernas como Maven ou Gradle.
 
-## Configuração do ficheiro build.xml
+## 4.1 Configuração do ficheiro build.xml
 
 De forma a iniciar o projeto, foi necessário configurar manualmente a base do ficheiro build.xml, de forma a permitir a criação da estrutura de diretórios definida. Para além disso, foram descarregadas manualmente para o diretório `lib` as dependências necessárias.
 
@@ -604,7 +606,7 @@ Os targets "compile" e "jar" (que permitem compilar os ficheiros java, e criar u
 ![ant_jar_tree](imagens/ant_jar_tree.png)
 
 
-## 7.2. Tarefa runServer - EM PROGRESSO
+## 4.2 Tarefa runServer - EM PROGRESSO
 
 Foi criada a branch: ewfrgthy
 
@@ -650,7 +652,7 @@ runServer:
 ```
 
 
-## 7.3. Teste unitário - EM PROGRESSO
+## 4.3 Teste unitário - EM PROGRESSO
 
 Foi criado um teste unitário simples no diretório src/test/java, com o nome UnitTest.java.
 
@@ -734,7 +736,7 @@ Total time: 1 second
 
 ---
 
-## Target backupSrcFiles
+## 4.4 Target backupSrcFiles
 
 À semelhança do procedimento realizado em Gradle, foi criada no Ant uma target dedicada à criação de backups do diretório `src`, garantindo a preservação segura do código-fonte. Este target, denominado `backupSrcFiles`, gera automaticamente uma pasta de backup identificada por um timestamp, evitando a sobrescrição de versões anteriores e permitindo manter um histórico organizado das diferentes iterações do projeto.
 
@@ -785,7 +787,7 @@ Após a execução, é criada automaticamente uma nova pasta de backup contendo 
 
 
 
-## Target ZIP Archive
+## 4.5 Target ZIP Archive
 
 Para permitir a compressão do backup num ficheiro ZIP, foi adicionado ao ficheiro `build.xml` um target denominado `archive`. Este target tem como função comprimir a pasta de backup previamente gerada, produzindo um ficheiro .zip organizado e identificado pela data e hora da execução.
 
@@ -811,27 +813,23 @@ Após a execução, foi criado automaticamente o arquivo ZIP dentro da pasta arc
 
 ![archiveBackup_tree_ant](imagens/archiveBackup_tree_ant.png)
 
-## Gradle Wrapper & JDK Toolchain
+## 4.6 Mecanismos semelhantes a Gradle Wrapper & JDK Toolchain no Ant
 
 Ao contrário do Gradle, o Ant não disponibiliza um mecanismo equivalente ao Wrapper nem ao JDK Toolchain.
 
 Enquanto o Gradle é capaz de descarregar automaticamente a versão correta do Gradle e do JDK e aplicá-las no projeto, garantindo que todos os utilizadores trabalham num ambiente de build idêntico e reprodutível, o Ant não oferece essa funcionalidade.
 
-
-
 No Ant, é necessário que o programador instale manualmente a versão correta do JDK, instale manualmente a versão correta do Ant e configure corretamente as variáveis de ambiente em cada máquina onde o projeto será executado.
-
-
 
 Isto significa que, por padrão, o Ant não garante reprodutibilidade do ambiente de build. A consistência entre máquinas depende exclusivamente da configuração manual feita pelos utilizadores. Consequentemente, pequenas diferenças de versão ou configuração podem originar comportamentos diferentes durante a compilação ou execução do projeto — algo que o Gradle evita.
 
 
-# Parte 2
+# 5. Parte 2
 
 A alternativa tecnológica escolhida para substituir o Maven ou o Gradle foi Apache Ant, em conjunto com Apache Ivy para gestão de dependências.
 Esta secção descreve como o projeto Building REST Services with Spring foi convertido de Maven para Ant, incluindo a configuração do sistema de dependências, tarefas de build, criação de JARs e execução da aplicação.
 
-## Estrutura base do projeto ANT
+## 5.1 Estrutura base do projeto ANT
 
 Para migrar para Ant, foi necessário substituir toda a lógica de build do Maven por:
 
@@ -858,7 +856,7 @@ Assim como Maven utiliza um ciclo de vida pré-definido, em Ant foi necessário 
 
 - mvn spring-boot:run
 
-## Configuração do ivy.xml
+## 5.2 Configuração do ivy.xml
 
 A gestão de dependências é a parte mais crítica quando se migra um projeto Spring Boot de Maven para Ant, porque o Maven tem um sistema de dependências nativo (`pom.xml`) e o Ant não tem suporte nativo a dependências, ou seja, o Ivy precisa de ser configurado manualmente para desempenhar o papel que o Maven faz automaticamente
 
@@ -875,12 +873,14 @@ As dependências incluíram:
 
 - Guava 
 
-## Configuração do build.xml
+![ivy](imagens/ivy.png)
+
+## 5.3 Configuração do build.xml
 
 O ficheiro `build.xml` é o elemento central quando se substitui o Maven por Ant.
 Enquanto o Maven possui um ciclo de vida pré-definido (clean → compile → package → install), o Ant exige que todas as fases do build sejam explicitamente definidas.
 
-## Estrutura geral do build.xml
+## 5.3.1 Estrutura geral do build.xml
 
 O `build.xml` começa com a definição do projeto e das bibliotecas Ant/Ivy necessárias:
 
@@ -892,7 +892,7 @@ O `build.xml` começa com a definição do projeto e das bibliotecas Ant/Ivy nec
 - Namespace ivy - Este namespace habilita o uso das target fornecidas pelo Apache Ivy, como ivy:resolve (resolve as dependências definidas no ficheiro ivy.xml) e ivy:retrieve (descarrega e organiza os JARs das dependências num diretório local).
 ```
 
-## Declaração de Properties
+### 5.3.2 Declaração de Properties
 As properties funcionam como variáveis globais reutilizáveis no build:
 
 ![build](imagens/properties.png)
@@ -913,7 +913,7 @@ Funções das propriedades:
 ```
 Estas variáveis tornam o ficheiro mais limpo, reutilizável e fácil de manter.
 
-## Carregamento do Ivy (gestor de dependências)
+### 5.3.3 Carregamento do Ivy (gestor de dependências)
 Como o Ant não tem suporte nativo para dependências, é necessário carregar o Ivy manualmente:
 ![build](imagens/ConfigIvy.png)
 
@@ -925,7 +925,7 @@ Tem a função de:
 
 Sem esta configuração, o Ant não saberia como importar dependências.
 
-## Target init
+### 5.3.4 Target init
 
 A primeira target configurada no `build.xml` foi a `init`, responsável por criar todos os diretórios necessários antes de iniciar o processo de build.
 O Ant não cria diretórios automaticamente, ao contrário do Maven e Gradle, por isso esta target assegura que a estrutura de build está corretamente preparada.
@@ -951,9 +951,9 @@ ant init
 
 A estrutura criada garante que o restante processo de build decorre sem erros relacionados com diretórios inexistentes.
 
-![build](imagens/ant init.png)
+![build](imagens/ant_init.png)
 
-## Target resolve (Resolução das Dependências)
+### 5.3.5 Target resolve (Resolução das Dependências)
 A target resolve desempenha uma função equivalente ao que o Maven faria automaticamente: descarregar e organizar todas as dependências externas declaradas no ficheiro `ivy.xml`.
 
 ![build](imagens/resolvedependencies.png)
@@ -977,7 +977,7 @@ Após a execução, o diretório `lib/default` contém todas as dependências ut
 ![build](imagens/jar_ant.png)
 
 
-## Target clean (Limpeza do Build)
+## 5.4 Target clean (Limpeza do Build)
 
 Esta target remove completamente a pasta build/, funcionando como o equivalente ao comando mvn clean ou ./gradlew clean.
 
@@ -995,7 +995,7 @@ ant clean
 
 É recomendada antes de uma compilação completa, garantindo que não existem artefactos obsoletos.
 
-## Target compile (Compilação do Projeto)
+## 5.5 Target compile (Compilação do Projeto)
 A target `compile` é responsável por compilar o código fonte Java, bem como copiar os recursos da aplicação.
 
 ![build](imagens/target_compile.png)
@@ -1025,7 +1025,7 @@ No final, todas as classes ficam disponíveis em build/classes/.
 
 ![build](imagens/compiletree.png)
 
-## Target thinJar (Construção do JAR Básico)
+## 5.6 Target thinJar (Construção do JAR Básico)
 
 A target thinJar gera um JAR simples, semelhante ao JAR gerado pelo Maven sem o plugin de Spring Boot.
 
@@ -1051,7 +1051,7 @@ Este JAR não é executável sem dependências, mas serve como artefacto base.
 
 ![build](imagens/thinJartree.png)
 
-## Target fatJar (Construção do JAR Executável Spring Boot)
+## 5.7 Target fatJar (Construção do JAR Executável Spring Boot)
 
 A target mais complexa do build é a fatJar, que recria manualmente o comportamento do plugin spring-boot:repackage utilizado no Maven.
 
@@ -1087,7 +1087,7 @@ Após gerar o fat jar, este pode ser executado com:
 java -jar build/libs/app-fat.jar
 ```
 
-## Target runApplication (Execução da Aplicação)
+## 5.8 Target runApplication (Execução da Aplicação)
 A target runApplication automatiza o arranque da aplicação Spring Boot, funcionando como o equivalente ao mvn spring-boot:run.
 
 ![build](imagens/runApplication.png)
