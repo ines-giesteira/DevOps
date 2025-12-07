@@ -113,7 +113,7 @@ Este sistema simplifica de forma significativa a gestão de bibliotecas externas
 
 # 
 
-# Parte 1
+# Parte 1 - Gradle
 
 A Parte 1 do trabalho teve como principal finalidade proporcionar um primeiro contacto prático com a ferramenta Gradle, permitindo compreender a sua estrutura, funcionamento e capacidade de automatização de tarefas.
 
@@ -164,9 +164,7 @@ Após a implementação, o servidor pode ser iniciado através do comando:
 Este comando assegura a compilação do projeto e executa a classe ChatServerApp, iniciando o servidor na porta 59001.
 
 (COLOCAR IMAGEM DO CHAT)
-![chatter](imagens/chatter.png)
 
-![chatter_mensagem](imagens/chatter_mensagem.png)
 
 ## Teste unitário
 
@@ -302,6 +300,247 @@ Output gerado:
 
 
 O Gradle identifica vários JDKs, mas utiliza apenas o que corresponde ao languageVersion = 17, garantindo consistência do ambiente de build em qualquer máquina.
+
+# Parte 2 - Gradle
+
+## 1. Criação do Projeto Base
+
+## 1.1 Inicialização do Projeto (SEM QUERER ESQUECI-ME QUE ESTA PARTE ERA TUA RAFA, MAS JA QUE ESCREVI ISTO, LÊ E VÊ SE GOSTAS E ACRESCENTA ALGO SE QUISERES)
+Para iniciar a Parte 2 do CA2, foi criada uma nova pasta dedicada exclusivamente ao desenvolvimento desta etapa. Dentro desta pasta, procedeu-se à criação de um projeto Gradle utilizando o comando:
+```
+gradle init
+```
+
+Este comando gera a estrutura base de um projeto Gradle, incluindo:
+
+- ficheiro build.gradle inicial,
+
+- diretórios padrão (src/main/java, src/test/java, etc.),
+
+- configuração básica do wrapper (scripts gradlew e gradlew.bat).
+
+A utilização do gradle init garante que o projeto parte de uma estrutura estável e reproduzível, seguindo as convenções oficiais da ferramenta.
+
+Após a criação da estrutura inicial, o passo seguinte consistiu em substituir o conteúdo da pasta src/ pelo conteúdo da pasta links disponibilizada na aplicação Building REST Services with Spring.
+
+## Adição das dependências e plugins
+
+## 2. Task deployToDev
+
+A deployToDev é uma task personalizada criada para automatizar o processo de deployment da aplicação Spring Boot para um ambiente de desenvolvimento interno (DEV). Esta task foi construída utilizando tipos de tasks nativos do Gradle como Delete, Copy e filtros como ReplaceTokens.
+
+O objetivo é garantir que o artefacto principal, as dependências necessárias e os ficheiros de configuração são copiados para uma estrutura organizada dentro de:
+
+```
+build/deployment/dev/
+```
+
+## 2.1 Estrutura da Task deployToDev
+
+A task final depende de várias subtarefas, executadas em sequência:
+
+- deleteFiles — limpa o diretório de deployment
+
+- moveMainApp — copia o artefacto principal (bootJar)
+
+- moveLibs — copia apenas as dependências necessárias em runtime
+
+- moveConfigFiles — copia ficheiros .properties, substituindo tokens
+
+- deployToDev — task agregadora final
+
+## 2.2 Task deleteFiles
+
+Esta task remove o diretório build/deployment/dev, garantindo que o deployment é sempre feito numa pasta limpa:
+
+![deleteFiles](imagens/deleteFiles_gradle.png)
+Principais elementos da configuração:
+```
+- type: Delete — indica que a task remove ficheiros ou diretórios.
+
+- delete "$buildDir/deployment/dev" — define o diretório que será apagado antes do deployment.
+```
+
+Para executar apenas esta task:
+```
+./gradlew deleteFiles
+```
+
+## 2.3 Task moveMainApp
+
+Esta task copia o JAR gerado pelo Spring Boot (bootJar) para o diretório de deployment:
+
+![moveMainApp](imagens/moveMainApp.png)
+
+Principais elementos da configuração:
+```
+- type: Copy — indica que a task irá copiar ficheiros.
+
+- dependsOn deleteFiles — garante que a pasta está limpa antes da cópia.
+
+- dependsOn bootJar — certifica que o JAR está atualizado.
+
+- from bootJar.archiveFile — define o artefacto a copiar.
+
+- into "$buildDir/deployment/dev" — define a localização do deployment.
+```
+
+Para executar:
+```
+./gradlew moveMainApp
+```
+
+
+![moveMainApp](imagens/moveMainAppTree.png)
+
+## 2.4 Task moveLibs
+
+Para que a aplicação possa ser executada fora do Gradle, é necessário copiar também todas as dependências utilizadas em runtime.
+
+A task utilizada foi:
+
+![moveLibs](imagens/moveLibs.png)
+
+Principais elementos da configuração:
+```
+- configurations.runtimeClasspath — inclui apenas as dependências necessárias em execução.
+
+- into "dev/lib" — estrutura organizada tal como num deployment real.
+
+- dependsOn moveMainApp — garante ordem de execução correta.
+```
+
+Para executar:
+```
+./gradlew moveLibs
+```
+
+![moveLibsTree](imagens/moveLibsTree.png)
+
+
+## 2.5 Task moveConfigFiles
+
+Para suportar configurações específicas do ambiente DEV, foi criada uma task dedicada a copiar os ficheiros *.properties para o diretório de deployment, aplicando substituição automática de tokens — como a versão da aplicação ou a data de build.
+
+Para esse efeito, foi adicionado ao projeto um ficheiro de configuração denominado application.properties, localizado no diretório:
+
+```
+src/main/resources/application.properties
+```
+
+Este ficheiro contém os tokens que serão substituídos dinamicamente durante o deployment:
+
+
+![moveConfigFiles](imagens/application.png)
+
+
+Explicação dos elementos:
+
+```
+app.version e app.buildDate — representam valores que serão automaticamente substituídos pela task moveConfigFiles, através do filtro ReplaceTokens.
+
+@version@ → substituído pela versão definida no build.gradle
+
+@timeStamp@ → substituído pela data da execução do deployment
+```
+
+Para executar:
+```
+./gradlew moveConfigFiles
+```
+
+![moveConfigFiles](imagens/moveConfigTree.png)
+
+Ficheiro application.properties que resultou da task:
+
+![moveConfigFiles](imagens/ResultadoMoveConfig.png)
+
+## Task deployToDev
+
+Por fim, foi criada a task deployToDev, responsável por orquestrar todas as tasks anteriores num único comando:
+
+![deployToDev](imagens/deployToDev.png)
+
+Principais elementos da configuração:
+
+```
+- dependsOn moveConfigFiles — garante que todas as tasks anteriores foram executadas.
+
+- doLast — imprime uma mensagem final confirmando o deployment.
+```
+
+Para executar todo o pipeline de deployment:
+```
+./gradlew deployToDev
+```
+
+## Task runDist
+
+A task `runDist` foi criada com o objetivo de executar a aplicação utilizando os scripts gerados pelo Gradle após a execução da task `installDist`. Esta abordagem simula um ambiente de distribuição real, onde a aplicação é executada a partir dos artefactos construídos num diretório de instalação.
+
+A implementação no ficheiro `build.gradle` é a seguinte:
+
+![runDist](imagens/runDist.png)
+
+
+Descrição dos principais elementos:
+
+```
+- type: Exec - permite executar comandos no sistema operativo diretamente a partir do Gradle.
+
+- dependsOn installDist - garante que a distribuição é gerada antes de executar a aplicação. A task installDist cria um diretório estruturado em: build/install/app/{bin/,lib/}
+
+- appDir = ".../bin" - identifica a pasta onde os scripts executáveis são criados.
+
+- Verificação do sistema operativo: no Windows, o script gerado termina em .bat e no Linux/macOS, o script não tem extensão
+
+- commandLine exec - executa diretamente o script apropriado.
+```
+
+Execução da task:
+```
+./gradlew runDist
+```
+
+Quando executada, a task inicializa automaticamente a distribuição e arranca a aplicação a partir do script de arranque incluído na pasta bin.
+
+![runDist](imagens/installDist.png)
+
+## Task javadoc
+
+Para automatizar o processo de criação de documentação técnica, foi criada a task runDoc, que gera o Javadoc do projeto e compacta-o num arquivo ZIP.
+
+A task depende da task javadoc nativa do Gradle e adiciona uma etapa extra para empacotar os ficheiros.
+
+A implementação é a seguinte:
+
+![javadoc](imagens/javadoc.png)
+
+Descrição dos principais elementos:
+
+```
+deleteZip - usa esta task para limpar o diretório onde o ZIP será criado, garantindo que não existem ficheiros antigos.
+
+- runDoc (type: Zip) - esta task depende da task javadoc, assegurando que a documentação é gerada antes de ser comprimida.
+
+- from "$buildDir/docs/javadoc" - indica o diretório onde o Javadoc é colocado após a geração.
+
+- destinationDirectory - define o diretório onde o ficheiro ZIP será guardado.
+
+- archiveFileName='javadoc.zip' - nome do ficheiro final.
+
+- doFirst - cria o diretório ZIP antes da compressão.
+
+- doLast - imprime mensagem de sucesso ao terminar a operação.
+```
+
+Execução da task:
+```
+./gradlew runDoc
+```
+
+![javadoc](imagens/ziprundoc.png)
+
 
 
 # ALTERNATIVA - Apache Ant - EM PROGRESSO
@@ -586,6 +825,8 @@ Isto significa que, por padrão, o Ant não garante reprodutibilidade do ambient
 
 
 # Parte 2
+
+
 
 
 
