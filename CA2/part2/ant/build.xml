@@ -19,11 +19,20 @@
     <!-- Main application class -->
     <property name="main-class" value="payroll.PayrollApplication"/>
 
-    <!--       LOAD IVY TASKS      -->
+    <!-- Deployment directory -->
+    <property name="deployment.dir" value="${build.dir}/deployment"/>
 
+    <!--       LOAD IVY TASKS      -->
     <taskdef resource="org/apache/ivy/ant/antlib.xml">
         <classpath path="/usr/share/java/ivy.jar"/>
     </taskdef>
+
+    <!--       GET TIMESTAMPS AND VERSION     -->
+    <tstamp>
+        <format property="build.timestamp" pattern="yyyy-MM-dd HH:mm:ss"/>
+    </tstamp>
+
+    <property name="app.version" value="0.1.0"/>
 
     <!--        INIT TARGET        -->
 
@@ -125,6 +134,112 @@
 
     <target name="runApplication" depends="fatJar">
         <java jar="${jar.dir}/app-fat.jar" fork="true" failonerror="true"/>
+    </target>
+
+    <!--       TARGET DEPLOYTODEV      -->
+     <target name="deployToDev" description="Deploys application to DEV environment">
+
+         <!--       Deletes the deployment directory      -->
+        <delete dir="${build.dir}"/>
+
+         <!--       Copies the main application artifact into deployment directory      -->
+        <mkdir dir="${build.dir}/deployment"/>
+        <copy todir="${build.dir}/deployment">
+            <fileset dir="" includes="**/*.jar"/>
+        </copy>
+
+         <!--       Copies dependencies into deployment/lib directory      -->
+        <mkdir dir="${build.dir}/deployment/lib"/>
+        <copy todir="${build.dir}/deployment/lib">
+            <fileset dir="${lib.dir}"/>
+        </copy>
+
+         <!--       Copies configuration file into directory and replaces tokens     -->
+        <copy todir="${build.dir}/deployment">
+            <fileset file="src/main/resources/application.properties"/>
+            <filterset>
+                <filter token="version" value="${app.version}"/>
+                <filter token="timeStamp" value="${build.timestamp}"/>
+            </filterset>
+        </copy>
+
+        <echo message="Deployment complete at ${deployment.dir}"/>
+    </target>
+
+
+    <!--    INSTALL DIST    -->
+    <target name="installDist" depends="fatJar"
+            description="Creates application distribution (Linux)">
+
+        <!-- Cleans directory -->
+        <delete dir="${build.dir}/dist"/>
+        <mkdir  dir="${build.dir}/dist/bin"/>
+        <mkdir  dir="${build.dir}/dist/lib"/>
+
+        <!-- Copies fat jar -->
+        <copy file="${jar.dir}/app-fat.jar" todir="${build.dir}/dist/lib"/>
+
+        <!-- Creates script -->
+        <echo file="${build.dir}/dist/bin/app">
+            #!/bin/sh
+            java -jar "$(dirname "$0")/../lib/app-fat.jar"
+        </echo>
+
+        <!-- Permissions -->
+        <chmod file="${build.dir}/dist/bin/app" perm="755"/>
+    </target>
+
+    <!--     RUN DIST          -->
+    <target name="runDist" depends="installDist"
+            description="Executes application with generated distribution (Linux)">
+
+        <!-- Absolute path to script -->
+        <property name="runScript" value="${build.dir}/dist/bin/app"/>
+
+        <!-- Guarantees that script has the correct permissions -->
+        <chmod file="${runScript}" perm="755"/>
+
+        <!-- Allows execution -->
+        <exec executable="${runScript}" failonerror="true">
+        </exec>
+    </target>
+
+    <!--     TARGET JAVADOC      -->
+    <target name="javadoc" depends="compile"
+            description="Generated javadoc file">
+
+        <mkdir dir="${build.dir}/docs/javadoc"/>
+
+        <javadoc destdir="${build.dir}/docs/javadoc"
+                 author="true"
+                 version="true"
+                 use="true"
+                 windowtitle="Documentação API"
+                 access="private"
+                 failonerror="true">
+
+            <!-- Specifies Java files -->
+            <fileset dir="${src.dir}">
+                <include name="**/*.java"/>
+            </fileset>
+
+            <!-- Classpath -->
+            <classpath>
+                <pathelement location="${classes.dir}"/>
+                <fileset dir="${lib.dir}" includes="**/*.jar"/>
+            </classpath>
+        </javadoc>
+    </target>
+
+    <!--     TARGET JAVADOCZIP      -->
+    <target name="javadocZip" depends="javadoc" description="Creates ZIP archive with javadoc file">
+        <property name="javadoc.zip" value="${build.dir}/javadoc.zip"/>
+
+        <zip destfile="${javadoc.zip}">
+            <zipfileset dir="${build.dir}/docs/javadoc" prefix="javadoc">
+                <include name="**/*"/>
+            </zipfileset>
+        </zip>
     </target>
 
 </project>
