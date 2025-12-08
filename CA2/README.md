@@ -308,7 +308,7 @@ O Gradle identifica vários JDKs, mas utiliza apenas o que corresponde ao langua
 A segunda parte do CA2 teve como objetivo principal converter a aplicação Spring Boot “Building REST Services with Spring” de Maven para Gradle, explorando o funcionamento do Gradle como ferramenta de build moderna e extensível.
 ## 2.1. Criação do Projeto Base
 
-### 2.1.1 Inicialização do Projeto (SEM QUERER ESQUECI-ME QUE ESTA PARTE ERA TUA RAFA, MAS JA QUE ESCREVI ISTO, LÊ E VÊ SE GOSTAS E ACRESCENTA ALGO SE QUISERES)
+### 2.1.1 Inicialização do Projeto
 Para iniciar a Parte 2 do CA2, foi criada uma nova pasta dedicada exclusivamente ao desenvolvimento desta etapa. Dentro desta pasta, procedeu-se à criação de um projeto Gradle utilizando o comando:
 ```
 gradle init
@@ -326,7 +326,98 @@ A utilização do gradle init garante que o projeto parte de uma estrutura está
 
 Após a criação da estrutura inicial, o passo seguinte consistiu em substituir o conteúdo da pasta src/ pelo conteúdo da pasta links disponibilizada na aplicação Building REST Services with Spring.
 
-### 2.1.2 Adição das dependências e plugins
+### 2.1.2 Adição dos plugins
+Após substituir o conteúdo da pasta `src/` pelo código fornecido na aplicação Building REST Services with Spring, foi necessário configurar o ficheiro build.gradle de forma a incluir todos os plugins e dependências essenciais ao funcionamento da aplicação Spring Boot.
+
+A configuração do `build.gradle` passou a incluir:
+
+![plugin](imagens/plugins.png)
+
+Descrição dos plugins:
+```
+- application — permite definir e executar a aplicação por meio de um mainClass.
+
+- org.springframework.boot — adiciona suporte a aplicações Spring Boot, incluindo o empacotamento automático num fat jar (bootJar) e integração com o servidor embutido Tomcat.
+
+- dependency-management — garante controlo consistente das versões das dependências, evitando conflitos e assegurando compatibilidade entre módulos Spring.
+```
+### 2.1.3 Repositório
+O projeto utiliza o Maven Central, repositório padrão e amplamente utilizado para resolução de dependências Java.
+
+![repositorio](imagens/repositorio.png)
+
+### 2.1.4 Adição das dependências
+
+As seguintes dependências foram adicionadas ao `build.gradle`:
+
+![dependencias](imagens/dependencias.png)
+
+As dependências adicionadas têm funções específicas:
+
+- Dependências principais da aplicação
+
+    ```
+    spring-boot-starter-web
+    Permite criar APIs REST, incluindo suporte para Tomcat, Jackson e MVC.
+
+    spring-boot-starter-data-jpa
+    Adiciona suporte para persistência de dados com Hibernate e JPA.
+
+    spring-boot-starter-hateoas
+    Permite implementar APIs REST com navegação baseada em hipermédia (HATEOAS).
+
+    com.h2database:h2
+    Base de dados em memória usada para desenvolvimento e testes.
+    ```
+- Dependências adicionais
+
+    ```
+    libs.guava
+    Biblioteca utilitária da Google, utilizada pelo código base.
+    ```
+- Dependências de teste
+
+    ```
+    testImplementation libs.junit
+    Inclui o JUnit para execução de testes automatizados.
+    ```
+
+### 2.1.5 Configuração da Toolchain Java
+A aplicação utiliza o JDK 17, garantindo consistência entre ambientes de desenvolvimento, mesmo que existam várias versões instaladas no sistema.
+
+![toolchain](imagens/toolchainjdk.png)
+
+### 2.1.6 Definição da classe principal
+Esta configuração define a classe responsável pela inicialização da aplicação Spring Boot.
+
+![mainApplication](imagens/mainApplication.png)
+
+### 2.1.7 Metadados do projeto
+Estes campos permitem identificar a versão da aplicação e são posteriormente utilizados noutras tasks, como deployToDev.
+
+![metadados](imagens/metadados.png)
+
+### 2.1.8 Execução da Aplicação com bootRun
+
+Após a configuração do projeto e integração das dependências Spring Boot, a aplicação pôde ser executada utilizando a task nativa:
+```
+./gradlew bootRun
+```
+
+Esta task é disponibilizada automaticamente pelo plugin org.springframework.boot e tem como função:
+
+- arrancar o servidor embutido Tomcat,
+
+- carregar o contexto da aplicação Spring,
+
+- inicializar a base de dados em memória H2,
+
+- executar o código definido na classe principal PayrollApplication.
+
+Depois de concluído o arranque, o servidor fica disponível em:
+```
+http://localhost:8080
+```
 
 ## 2.2 Task deployToDev
 
@@ -832,6 +923,7 @@ As dependências incluíram:
 - Guava 
 
 ![ivy](imagens/ivy.png)
+
 
 ## 5.3 Configuração do build.xml
 
