@@ -169,44 +169,44 @@
 
     <!--    INSTALL DIST    -->
     <target name="installDist" depends="fatJar"
-            description="Cria a distribuição da aplicação (Linux)">
+            description="Creates application distribution (Linux)">
 
-        <!-- Limpar diretório -->
+        <!-- Cleans directory -->
         <delete dir="${build.dir}/dist"/>
         <mkdir  dir="${build.dir}/dist/bin"/>
         <mkdir  dir="${build.dir}/dist/lib"/>
 
-        <!-- Copiar fat jar -->
+        <!-- Copies fat jar -->
         <copy file="${jar.dir}/app-fat.jar" todir="${build.dir}/dist/lib"/>
 
-        <!-- Criar script de arranque -->
+        <!-- Creates script -->
         <echo file="${build.dir}/dist/bin/app">
             #!/bin/sh
             java -jar "$(dirname "$0")/../lib/app-fat.jar"
         </echo>
 
-        <!-- Permissões -->
+        <!-- Permissions -->
         <chmod file="${build.dir}/dist/bin/app" perm="755"/>
     </target>
 
     <!--     RUN DIST          -->
     <target name="runDist" depends="installDist"
-            description="Executa a aplicação usando a distribuição instalada (Linux)">
+            description="Executes application with generated distribution (Linux)">
 
-        <!-- Caminho absoluto para o script -->
+        <!-- Absolute path to script -->
         <property name="runScript" value="${build.dir}/dist/bin/app"/>
 
-        <!-- Garantir que o script tem permissão de execução -->
+        <!-- Guarantees that script has the correct permissions -->
         <chmod file="${runScript}" perm="755"/>
 
-        <!-- Executar -->
+        <!-- Allows execution -->
         <exec executable="${runScript}" failonerror="true">
         </exec>
     </target>
 
     <!--     TARGET JAVADOC      -->
     <target name="javadoc" depends="compile"
-            description="Gera a documentação Javadoc do projeto">
+            description="Generated javadoc file">
 
         <mkdir dir="${build.dir}/docs/javadoc"/>
 
@@ -218,7 +218,7 @@
                  access="private"
                  failonerror="true">
 
-            <!-- Especificar os ficheiros Java -->
+            <!-- Specifies Java files -->
             <fileset dir="${src.dir}">
                 <include name="**/*.java"/>
             </fileset>
@@ -232,7 +232,7 @@
     </target>
 
     <!--     TARGET JAVADOCZIP      -->
-    <target name="javadocZip" depends="javadoc">
+    <target name="javadocZip" depends="javadoc" description="Creates ZIP archive with javadoc file">
         <property name="javadoc.zip" value="${build.dir}/javadoc.zip"/>
 
         <zip destfile="${javadoc.zip}">
