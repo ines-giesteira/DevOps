@@ -306,9 +306,10 @@ O Gradle identifica vários JDKs, mas utiliza apenas o que corresponde ao langua
 
 # Parte 2
 A segunda parte do CA2 teve como objetivo principal converter a aplicação Spring Boot “Building REST Services with Spring” de Maven para Gradle, explorando o funcionamento do Gradle como ferramenta de build moderna e extensível.
+
 ## 2.1. Criação do Projeto Base
 
-### 2.1.1 Inicialização do Projeto (SEM QUERER ESQUECI-ME QUE ESTA PARTE ERA TUA RAFA, MAS JA QUE ESCREVI ISTO, LÊ E VÊ SE GOSTAS E ACRESCENTA ALGO SE QUISERES)
+### 2.1.1 Inicialização do Projeto
 Para iniciar a Parte 2 do CA2, foi criada uma nova pasta dedicada exclusivamente ao desenvolvimento desta etapa. Dentro desta pasta, procedeu-se à criação de um projeto Gradle utilizando o comando:
 ```
 gradle init
@@ -326,7 +327,98 @@ A utilização do gradle init garante que o projeto parte de uma estrutura está
 
 Após a criação da estrutura inicial, o passo seguinte consistiu em substituir o conteúdo da pasta src/ pelo conteúdo da pasta links disponibilizada na aplicação Building REST Services with Spring.
 
-### 2.1.2 Adição das dependências e plugins
+### 2.1.2 Adição dos plugins
+Após substituir o conteúdo da pasta `src/` pelo código fornecido na aplicação Building REST Services with Spring, foi necessário configurar o ficheiro build.gradle de forma a incluir todos os plugins e dependências essenciais ao funcionamento da aplicação Spring Boot.
+
+A configuração do `build.gradle` passou a incluir:
+
+![plugin](imagens/plugins.png)
+
+Descrição dos plugins:
+```
+- application — permite definir e executar a aplicação por meio de um mainClass.
+
+- org.springframework.boot — adiciona suporte a aplicações Spring Boot, incluindo o empacotamento automático num fat jar (bootJar) e integração com o servidor embutido Tomcat.
+
+- dependency-management — garante controlo consistente das versões das dependências, evitando conflitos e assegurando compatibilidade entre módulos Spring.
+```
+### 2.1.3 Repositório
+O projeto utiliza o Maven Central, repositório padrão e amplamente utilizado para resolução de dependências Java.
+
+![repositorio](imagens/repositorio.png)
+
+### 2.1.4 Adição das dependências
+
+As seguintes dependências foram adicionadas ao `build.gradle`:
+
+![dependencias](imagens/dependencias.png)
+
+As dependências adicionadas têm funções específicas:
+
+- Dependências principais da aplicação
+
+    ```
+    spring-boot-starter-web
+    Permite criar APIs REST, incluindo suporte para Tomcat, Jackson e MVC.
+
+    spring-boot-starter-data-jpa
+    Adiciona suporte para persistência de dados com Hibernate e JPA.
+
+    spring-boot-starter-hateoas
+    Permite implementar APIs REST com navegação baseada em hipermédia (HATEOAS).
+
+    com.h2database:h2
+    Base de dados em memória usada para desenvolvimento e testes.
+    ```
+- Dependências adicionais
+
+    ```
+    libs.guava
+    Biblioteca utilitária da Google, utilizada pelo código base.
+    ```
+- Dependências de teste
+
+    ```
+    testImplementation libs.junit
+    Inclui o JUnit para execução de testes automatizados.
+    ```
+
+### 2.1.5 Configuração da Toolchain Java
+A aplicação utiliza o JDK 17, garantindo consistência entre ambientes de desenvolvimento, mesmo que existam várias versões instaladas no sistema.
+
+![toolchain](imagens/toolchainjdk.png)
+
+### 2.1.6 Definição da classe principal
+Esta configuração define a classe responsável pela inicialização da aplicação Spring Boot.
+
+![mainApplication](imagens/mainApplication.png)
+
+### 2.1.7 Metadados do projeto
+Estes campos permitem identificar a versão da aplicação e são posteriormente utilizados noutras tasks, como deployToDev.
+
+![metadados](imagens/metadados.png)
+
+### 2.1.8 Execução da Aplicação com bootRun
+
+Após a configuração do projeto e integração das dependências Spring Boot, a aplicação pôde ser executada utilizando a task nativa:
+```
+./gradlew bootRun
+```
+
+Esta task é disponibilizada automaticamente pelo plugin org.springframework.boot e tem como função:
+
+- arrancar o servidor embutido Tomcat,
+
+- carregar o contexto da aplicação Spring,
+
+- inicializar a base de dados em memória H2,
+
+- executar o código definido na classe principal PayrollApplication.
+
+Depois de concluído o arranque, o servidor fica disponível em:
+```
+http://localhost:8080
+```
 
 ## 2.2 Task deployToDev
 
@@ -562,10 +654,124 @@ Como alternativa tecnológica ao Gradle, foi selecionada a ferramenta Apache Ant
 
 # ANT
 
-## Introdução à ferramente Ant
+## Introdução à ferramenta Ant
 
-À semelhança do Gradle, o Ant é uma ferramenta de automação de builds para projetos Java,
+O Apache Ant é uma ferramenta de automação de builds utilizada principalmente em projetos Java, sendo um dos primeiros sistemas amplamente adotados nesta área. Funcionando como um motor de execução baseado em tarefas (task runner), o Ant permite compilar código, estruturar diretórios, copiar ficheiros, executar testes e empacotar aplicações.
 
+Ao contrário de ferramentas mais modernas como Gradle ou Maven, o Ant não segue convenções pré-definidas. Em vez disso, funciona de forma totalmente declarativa através de ficheiros XML — tipicamente o `build.xml` — nos quais o programador tem controlo total sobre cada passo do processo de build. Esta flexibilidade permite criar pipelines altamente personalizados, mas também implica maior esforço na definição das tarefas.
+
+O Ant não possui um sistema de gestão de dependências nativo. No entanto, é comum complementá-lo com o Apache Ivy, um repositório e resolvedor de dependências que se integra facilmente com o Ant, permitindo declarar bibliotecas externas de forma semelhante ao Maven ou Gradle.
+
+Em termos de funcionamento, um ficheiro Ant é composto por:
+
+- Project — a unidade principal do build, contendo propriedades e targets.
+
+- Targets — agrupamentos de tarefas que são executadas em sequência.
+
+- Tasks — instruções concretas, como `<javac>`, `<copy>`, `<zip`, `<mkdir>`, `<delete>`, entre outras.
+
+A execução de um target é feita através do comando:
+```
+ant <nomeDoTarget>
+```
+Em resumo, o Ant caracteriza-se por:
+
+- elevada flexibilidade e controlo granular,
+
+- nenhum conjunto de convenções obrigatório,
+
+- uso extensivo de XML,
+
+- grande dependência da configuração manual por parte do utilizador,
+
+- facilidade de integração com ferramentas antigas e pipelines já existentes.
+
+## Build – Projects & Targets
+
+No Ant, o processo de build organiza-se em torno de projects e targets, que definem a lógica de construção da aplicação.
+
+### Project
+
+Um project representa a configuração principal do `build`. É aqui que são definidas propriedades globais, caminhos importantes para o projeto (como `src/` ou `build/`) e os targets disponíveis. Um mesmo projeto pode conter qualquer número de targets, dependendo do nível de automação pretendido.
+
+Ao contrário do Gradle ou Maven, o Ant não estabelece convenções sobre a estrutura de diretórios:
+todo o layout deve ser especificado manualmente.
+
+### Targets
+
+Um target é um conjunto de tarefas que executa uma ação específica, como:
+
+- compilar código (`<javac>`),
+
+- criar diretórios (`<mkdir>`),
+
+- copiar ficheiros (`<copy>`),
+
+- eliminar pastas (`<delete>`),
+
+- criar arquivos ZIP ou JAR (`<zip>`, `<jar>`).
+
+Cada target pode depender de outros, permitindo criar sequências organizadas de execução. Exemplo:
+```
+<target name="build" depends="clean,compile,package">
+```
+Ao correr:
+```
+ant build
+```
+O Ant executa automaticamente todos os targets listados em `depends`, na ordem correta.
+
+## Gestão de dependências com Ivy
+Como o Ant não inclui um mecanismo nativo para gestão de dependências, tornou-se comum complementar esta ferramenta com o Apache Ivy, um sistema externo que adiciona ao Ant capacidades semelhantes às do Gradle ou Maven.
+
+O Ivy integra-se diretamente no ciclo de build do Ant e permite:
+
+- Declarar dependências externas num ficheiro próprio (ivy.xml);
+
+- Resolver automaticamente bibliotecas a partir de repositórios Maven e Ivy;
+
+- Controlar versões e evitar conflitos entre JARs;
+
+- Organizar o classpath do projeto sem recorrer à inclusão manual de ficheiros.
+
+### Ivy.xml
+
+O ivy.xml funciona como o “pom.xml” do Maven ou o bloco dependencies do Gradle.
+Aqui listam-se todas as bibliotecas necessárias ao projeto:
+
+```
+<dependencies>
+    <dependency org="org.springframework.boot" name="spring-boot-starter-web" rev="3.1.2"/>
+    <dependency org="com.h2database" name="h2" rev="2.2.220"/>
+</dependencies>
+```
+Cada dependência é identificada pelo:
+
+- org — grupo/organização,
+
+- name — artefacto,
+
+- rev — versão.
+
+O Ivy é responsável por localizar estes artefactos no repositório definido e descarregá-los.
+
+As principais vantagens do Ivy no Ant:
+
+- Automatiza totalmente a gestão de dependências, eliminando a necessidade de guardar JARs no repositório;
+
+- Evita conflitos de versões, fazendo resolução automática;
+
+- Reduz tamanho do projeto, pois os JARs não precisam de ser versionados;
+
+- Proporciona compatibilidade com o ecossistema Maven, mesmo em projetos antigos.
+
+As principais desvantagens:
+
+- Requer configuração manual (não é integrado nativamente como em Gradle ou Maven);
+
+- A sintaxe XML tende a ser mais verbosa;
+
+- A manutenção de ivy.xml pode ser mais trabalhosa que o bloco DSL do Gradle.
 
 # 4. Parte 1 
 Na primeira parte da alternativa tecnológica foi explorado o Apache Ant como ferramenta de build, com o objetivo de compreender e reproduzir manualmente tarefas essenciais normalmente automatizadas por ferramentas modernas como Maven ou Gradle.
@@ -580,7 +786,7 @@ A introdução das várias propriedades nesta fase, permitiu definir os diferent
 
 Foram então criados os targets base do ficheiro(`init`, `clean`, `compile` e `jar`), de acordo com a figura abaixo:
 
-![init_ant](imagens/init_ant.png)
+![init_ant](imagens/target_init_clean.png)
 
 O target "init", executado através do comando `ant init` levou à criação dos diretórios build e build/classes. Foi também criada um target "clean", que, quando executado, permite remover o diretório build criado após a execução do target "init".
 
@@ -666,23 +872,32 @@ Com o objetivo de permitir a execução do teste, adicionaram-se dois novos targ
 
 * O primeiro, "compileTests", que depende do target "compile", compila os testes:
 
-![ant_compileTests_target](imagens/ant_compileTests_target.png)
+![target_compileTests](imagens/target_compileTests.png)
 
 Descrição dos principais elementos:
 
 ```
-s
+- <javac> - compila os ficheiros presentes no diretório ${test.src.dir} e coloca-os no diretório ${test.classes.dir}
+
+- <classpath> - 
+
 ```
 
 
 * O segundo target incluído, "test", depende do primeiro e permite a execução do teste.
 
-![ant_test_target](imagens/ant_test_target.png)
+![target_runTests](imagens/target_runTests.png)
 
 Descrição dos principais elementos:
 
 ```
-s
+- <mkdir> - 
+
+- <junit> - 
+
+- <classpath> - 
+
+- <batchtest> -
 ```
 
 Para executar este target, utilizamos o comando `ant test`.
@@ -734,6 +949,7 @@ Descrição dos elementos:
 
 
 O target é executado com:
+
 ```
 ant backupSrcFiles
 ```
@@ -832,6 +1048,7 @@ As dependências incluíram:
 - Guava 
 
 ![ivy](imagens/ivy.png)
+
 
 ## 5.3 Configuração do build.xml
 
@@ -1067,16 +1284,89 @@ O servidor embutido é iniciado e a aplicação fica disponível em:
 http://localhost:8080/employees
 ```
 
-## 5.9 Target DeployToDev
+## 5.9 Target deployToDev 
+
+Foi criada a target deployToDev, incluindo as várias subtarefas necessárias:
+    
+* Remoção do diretório deployment
+* Cópia do artefacto da aplicação principal para o diretório
+
+![target_deployToDev](imagens/target_deployToDev.png)
+
+Descrição dos principais elementos:
+
+```
+- <delete> - elimina o diretório ${build.dir} sempre que o target é executado
+
+- <mkdir> - cria o diretório ${build.dir}/deployment 
+
+- <copy> - copia para o diretório criado os ficheiros selecionados em <fileset>, nomeadamente todos os ficheiros do tipo JAR (dependências)
+
+- <filterset> - define os filtros para os tokens "version" e timeStamp"
+
+- <echo> - envia a mensagem que verifica o cumprimento de todos os passos da target
+```
+A execução do comando `ant deployToDev` resulta na seguinte estrutura (dentro do diretório lib, encontram-se todas as dependências necessárias):
+
+![output_deployToDev](imagens/output_deployToDev.png)
 
 ## 5.10 Target runDist
 
-## 5.11 Target javadoc
+![target_installDist](imagens/target_installDist.png)
 
+Descrição dos principais elementos:
 
+```
+- <delete> - apaga o diretório ${build.dir}/dist sempre que o target installDist é executado
 
+- <mkdir> - volta a criar o diretório ${build.dir}/dist e os dois diretórios dentro deste
 
+- <copy> - copia o fat jar (visto que esta target depende da target fatJar) para o diretório ${build.dir}/dist/lib
 
+- <echo> - cria o script destinado a Linux
+
+- <chmod> - atribui as permissões necessárias para permitir ao utilizador a escrita, leitura e execução
+```
+
+![target_runDist](imagens/target_runDist.png)
+
+Descrição dos principais elementos:
+
+```
+- <chmod> - garante que o ficheiro possui as permissões necessárias
+
+- <exec> - executa o script criado na target installDist
+```
+
+## 5.11 Target javadocZip
+
+![target_javadoc](imagens/target_javadoc.png)
+
+Descrição dos principais elementos:
+
+```
+- <mkdir> - cria o diretório ${build.dir}/docs/javadoc
+
+- <javadoc> - gera o ficheiro javadoc no diretório anteriormente criado
+
+- <fileset> - seleciona os ficheiros a incluir no ficheiro, nomeadamente, todos os ficheiros java no diretório ${src.dir] 
+
+- <classpath> - identifica os ficheiros a incluir, nomeadamente as dependências e indica onde se encontram as classes já compiladas (pela target compile)
+```
+
+![target_javadoc_zip](imagens/target_javadoc_zip.png)
+
+Descrição dos principais elementos:
+
+```
+- <zip> - seleciona o diretório onde será criado o ficheiro ZIP
+
+- <zipfileset> - identifica o ficheiro que deve ser convertido em ZIP
+```
+
+A execução do comando `ant javadocZip` resulta na seguinte estrutura:
+
+![output_javadocZip](imagens/output_javadocZip.png)
 
 
 
