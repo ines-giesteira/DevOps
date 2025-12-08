@@ -653,10 +653,124 @@ Como alternativa tecnológica ao Gradle, foi selecionada a ferramenta Apache Ant
 
 # ANT
 
-## Introdução à ferramente Ant
+## Introdução à ferramenta Ant
 
-À semelhança do Gradle, o Ant é uma ferramenta de automação de builds para projetos Java,
+O Apache Ant é uma ferramenta de automação de builds utilizada principalmente em projetos Java, sendo um dos primeiros sistemas amplamente adotados nesta área. Funcionando como um motor de execução baseado em tarefas (task runner), o Ant permite compilar código, estruturar diretórios, copiar ficheiros, executar testes e empacotar aplicações.
 
+Ao contrário de ferramentas mais modernas como Gradle ou Maven, o Ant não segue convenções pré-definidas. Em vez disso, funciona de forma totalmente declarativa através de ficheiros XML — tipicamente o `build.xml` — nos quais o programador tem controlo total sobre cada passo do processo de build. Esta flexibilidade permite criar pipelines altamente personalizados, mas também implica maior esforço na definição das tarefas.
+
+O Ant não possui um sistema de gestão de dependências nativo. No entanto, é comum complementá-lo com o Apache Ivy, um repositório e resolvedor de dependências que se integra facilmente com o Ant, permitindo declarar bibliotecas externas de forma semelhante ao Maven ou Gradle.
+
+Em termos de funcionamento, um ficheiro Ant é composto por:
+
+- Project — a unidade principal do build, contendo propriedades e targets.
+
+- Targets — agrupamentos de tarefas que são executadas em sequência.
+
+- Tasks — instruções concretas, como `<javac>`, `<copy>`, `<zip`, `<mkdir>`, `<delete>`, entre outras.
+
+A execução de um target é feita através do comando:
+```
+ant <nomeDoTarget>
+```
+Em resumo, o Ant caracteriza-se por:
+
+- elevada flexibilidade e controlo granular,
+
+- nenhum conjunto de convenções obrigatório,
+
+- uso extensivo de XML,
+
+- grande dependência da configuração manual por parte do utilizador,
+
+- facilidade de integração com ferramentas antigas e pipelines já existentes.
+
+## Build – Projects & Targets
+
+No Ant, o processo de build organiza-se em torno de projects e targets, que definem a lógica de construção da aplicação.
+
+### Project
+
+Um project representa a configuração principal do `build`. É aqui que são definidas propriedades globais, caminhos importantes para o projeto (como `src/` ou `build/`) e os targets disponíveis. Um mesmo projeto pode conter qualquer número de targets, dependendo do nível de automação pretendido.
+
+Ao contrário do Gradle ou Maven, o Ant não estabelece convenções sobre a estrutura de diretórios:
+todo o layout deve ser especificado manualmente.
+
+### Targets
+
+Um target é um conjunto de tarefas que executa uma ação específica, como:
+
+- compilar código (`<javac>`),
+
+- criar diretórios (`<mkdir>`),
+
+- copiar ficheiros (`<copy>`),
+
+- eliminar pastas (`<delete>`),
+
+- criar arquivos ZIP ou JAR (`<zip>`, `<jar>`).
+
+Cada target pode depender de outros, permitindo criar sequências organizadas de execução. Exemplo:
+```
+<target name="build" depends="clean,compile,package">
+```
+Ao correr:
+```
+ant build
+```
+O Ant executa automaticamente todos os targets listados em `depends`, na ordem correta.
+
+## Gestão de dependências com Ivy
+Como o Ant não inclui um mecanismo nativo para gestão de dependências, tornou-se comum complementar esta ferramenta com o Apache Ivy, um sistema externo que adiciona ao Ant capacidades semelhantes às do Gradle ou Maven.
+
+O Ivy integra-se diretamente no ciclo de build do Ant e permite:
+
+- Declarar dependências externas num ficheiro próprio (ivy.xml);
+
+- Resolver automaticamente bibliotecas a partir de repositórios Maven e Ivy;
+
+- Controlar versões e evitar conflitos entre JARs;
+
+- Organizar o classpath do projeto sem recorrer à inclusão manual de ficheiros.
+
+### Ivy.xml
+
+O ivy.xml funciona como o “pom.xml” do Maven ou o bloco dependencies do Gradle.
+Aqui listam-se todas as bibliotecas necessárias ao projeto:
+
+```
+<dependencies>
+    <dependency org="org.springframework.boot" name="spring-boot-starter-web" rev="3.1.2"/>
+    <dependency org="com.h2database" name="h2" rev="2.2.220"/>
+</dependencies>
+```
+Cada dependência é identificada pelo:
+
+- org — grupo/organização,
+
+- name — artefacto,
+
+- rev — versão.
+
+O Ivy é responsável por localizar estes artefactos no repositório definido e descarregá-los.
+
+As principais vantagens do Ivy no Ant:
+
+- Automatiza totalmente a gestão de dependências, eliminando a necessidade de guardar JARs no repositório;
+
+- Evita conflitos de versões, fazendo resolução automática;
+
+- Reduz tamanho do projeto, pois os JARs não precisam de ser versionados;
+
+- Proporciona compatibilidade com o ecossistema Maven, mesmo em projetos antigos.
+
+As principais desvantagens:
+
+- Requer configuração manual (não é integrado nativamente como em Gradle ou Maven);
+
+- A sintaxe XML tende a ser mais verbosa;
+
+- A manutenção de ivy.xml pode ser mais trabalhosa que o bloco DSL do Gradle.
 
 # 4. Parte 1 
 Na primeira parte da alternativa tecnológica foi explorado o Apache Ant como ferramenta de build, com o objetivo de compreender e reproduzir manualmente tarefas essenciais normalmente automatizadas por ferramentas modernas como Maven ou Gradle.
