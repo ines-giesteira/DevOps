@@ -22,7 +22,6 @@
     <!-- Deployment directory -->
     <property name="deployment.dir" value="${build.dir}/deployment"/>
 
-
     <!--       LOAD IVY TASKS      -->
     <taskdef resource="org/apache/ivy/ant/antlib.xml">
         <classpath path="/usr/share/java/ivy.jar"/>
@@ -138,7 +137,7 @@
     </target>
 
     <!--       TARGET DEPLOYTODEV      -->
-     <target name="deployment" description="Deploys application to DEV environment">
+     <target name="deployToDev" description="Deploys application to DEV environment">
 
          <!--       Deletes the deployment directory      -->
         <delete dir="${build.dir}"/>
@@ -163,10 +162,84 @@
                 <filter token="timeStamp" value="${build.timestamp}"/>
             </filterset>
         </copy>
+
+        <echo message="Deployment complete at ${deployment.dir}"/>
     </target>
 
-    <target name="deployToDev" depends="deployment" description="Sends completion message if deployment is successfully completed">
-        <echo message="Deployment complete at ${deployment.dir}"/>
+
+    <!--    INSTALL DIST    -->
+    <target name="installDist" depends="fatJar"
+            description="Cria a distribuição da aplicação (Linux)">
+
+        <!-- Limpar diretório -->
+        <delete dir="${build.dir}/dist"/>
+        <mkdir  dir="${build.dir}/dist/bin"/>
+        <mkdir  dir="${build.dir}/dist/lib"/>
+
+        <!-- Copiar fat jar -->
+        <copy file="${jar.dir}/app-fat.jar" todir="${build.dir}/dist/lib"/>
+
+        <!-- Criar script de arranque -->
+        <echo file="${build.dir}/dist/bin/app">
+            #!/bin/sh
+            java -jar "$(dirname "$0")/../lib/app-fat.jar"
+        </echo>
+
+        <!-- Permissões -->
+        <chmod file="${build.dir}/dist/bin/app" perm="755"/>
+    </target>
+
+    <!--     RUN DIST          -->
+    <target name="runDist" depends="installDist"
+            description="Executa a aplicação usando a distribuição instalada (Linux)">
+
+        <!-- Caminho absoluto para o script -->
+        <property name="runScript" value="${build.dir}/dist/bin/app"/>
+
+        <!-- Garantir que o script tem permissão de execução -->
+        <chmod file="${runScript}" perm="755"/>
+
+        <!-- Executar -->
+        <exec executable="${runScript}" failonerror="true">
+        </exec>
+    </target>
+
+    <!--     TARGET JAVADOC      -->
+    <target name="javadoc" depends="compile"
+            description="Gera a documentação Javadoc do projeto">
+
+        <mkdir dir="${build.dir}/docs/javadoc"/>
+
+        <javadoc destdir="${build.dir}/docs/javadoc"
+                 author="true"
+                 version="true"
+                 use="true"
+                 windowtitle="Documentação API"
+                 access="private"
+                 failonerror="true">
+
+            <!-- Especificar os ficheiros Java -->
+            <fileset dir="${src.dir}">
+                <include name="**/*.java"/>
+            </fileset>
+
+            <!-- Classpath -->
+            <classpath>
+                <pathelement location="${classes.dir}"/>
+                <fileset dir="${lib.dir}" includes="**/*.jar"/>
+            </classpath>
+        </javadoc>
+    </target>
+
+    <!--     TARGET JAVADOCZIP      -->
+    <target name="javadocZip" depends="javadoc">
+        <property name="javadoc.zip" value="${build.dir}/javadoc.zip"/>
+
+        <zip destfile="${javadoc.zip}">
+            <zipfileset dir="${build.dir}/docs/javadoc" prefix="javadoc">
+                <include name="**/*"/>
+            </zipfileset>
+        </zip>
     </target>
 
 </project>
