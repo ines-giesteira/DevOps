@@ -137,10 +137,10 @@
     </target>
 
     <!--       TARGET DEPLOYTODEV      -->
-     <target name="deployToDev" description="Deploys application to DEV environment">
+     <target name="deployToDev" depends="compile" description="Deploys application to DEV environment">
 
          <!--       Deletes the deployment directory      -->
-        <delete dir="${build.dir}"/>
+        <delete dir="${build.dir}/deployment"/>
 
          <!--       Copies the main application artifact into deployment directory      -->
         <mkdir dir="${build.dir}/deployment"/>
