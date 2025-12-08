@@ -306,6 +306,7 @@ O Gradle identifica vários JDKs, mas utiliza apenas o que corresponde ao langua
 
 # Parte 2
 A segunda parte do CA2 teve como objetivo principal converter a aplicação Spring Boot “Building REST Services with Spring” de Maven para Gradle, explorando o funcionamento do Gradle como ferramenta de build moderna e extensível.
+
 ## 2.1. Criação do Projeto Base
 
 ### 2.1.1 Inicialização do Projeto
@@ -785,7 +786,7 @@ A introdução das várias propriedades nesta fase, permitiu definir os diferent
 
 Foram então criados os targets base do ficheiro(`init`, `clean`, `compile` e `jar`), de acordo com a figura abaixo:
 
-![init_ant](imagens/init_ant.png)
+![init_ant](imagens/target_init_clean.png)
 
 O target "init", executado através do comando `ant init` levou à criação dos diretórios build e build/classes. Foi também criada um target "clean", que, quando executado, permite remover o diretório build criado após a execução do target "init".
 
@@ -871,23 +872,32 @@ Com o objetivo de permitir a execução do teste, adicionaram-se dois novos targ
 
 * O primeiro, "compileTests", que depende do target "compile", compila os testes:
 
-![ant_compileTests_target](imagens/ant_compileTests_target.png)
+![target_compileTests](imagens/target_compileTests.png)
 
 Descrição dos principais elementos:
 
 ```
-s
+- <javac> - compila os ficheiros presentes no diretório ${test.src.dir} e coloca-os no diretório ${test.classes.dir}
+
+- <classpath> - 
+
 ```
 
 
 * O segundo target incluído, "test", depende do primeiro e permite a execução do teste.
 
-![ant_test_target](imagens/ant_test_target.png)
+![target_runTests](imagens/target_runTests.png)
 
 Descrição dos principais elementos:
 
 ```
-s
+- <mkdir> - 
+
+- <junit> - 
+
+- <classpath> - 
+
+- <batchtest> -
 ```
 
 Para executar este target, utilizamos o comando `ant test`.
@@ -939,6 +949,7 @@ Descrição dos elementos:
 
 
 O target é executado com:
+
 ```
 ant backupSrcFiles
 ```
@@ -1273,16 +1284,89 @@ O servidor embutido é iniciado e a aplicação fica disponível em:
 http://localhost:8080/employees
 ```
 
-## 5.9 Target DeployToDev 
+## 5.9 Target deployToDev 
+
+Foi criada a target deployToDev, incluindo as várias subtarefas necessárias:
+    
+* Remoção do diretório deployment
+* Cópia do artefacto da aplicação principal para o diretório
+
+![target_deployToDev](imagens/target_deployToDev.png)
+
+Descrição dos principais elementos:
+
+```
+- <delete> - elimina o diretório ${build.dir} sempre que o target é executado
+
+- <mkdir> - cria o diretório ${build.dir}/deployment 
+
+- <copy> - copia para o diretório criado os ficheiros selecionados em <fileset>, nomeadamente todos os ficheiros do tipo JAR (dependências)
+
+- <filterset> - define os filtros para os tokens "version" e timeStamp"
+
+- <echo> - envia a mensagem que verifica o cumprimento de todos os passos da target
+```
+A execução do comando `ant deployToDev` resulta na seguinte estrutura (dentro do diretório lib, encontram-se todas as dependências necessárias):
+
+![output_deployToDev](imagens/output_deployToDev.png)
 
 ## 5.10 Target runDist
 
-## 5.11 Target javadoc
+![target_installDist](imagens/target_installDist.png)
 
+Descrição dos principais elementos:
 
+```
+- <delete> - apaga o diretório ${build.dir}/dist sempre que o target installDist é executado
 
+- <mkdir> - volta a criar o diretório ${build.dir}/dist e os dois diretórios dentro deste
 
+- <copy> - copia o fat jar (visto que esta target depende da target fatJar) para o diretório ${build.dir}/dist/lib
 
+- <echo> - cria o script destinado a Linux
+
+- <chmod> - atribui as permissões necessárias para permitir ao utilizador a escrita, leitura e execução
+```
+
+![target_runDist](imagens/target_runDist.png)
+
+Descrição dos principais elementos:
+
+```
+- <chmod> - garante que o ficheiro possui as permissões necessárias
+
+- <exec> - executa o script criado na target installDist
+```
+
+## 5.11 Target javadocZip
+
+![target_javadoc](imagens/target_javadoc.png)
+
+Descrição dos principais elementos:
+
+```
+- <mkdir> - cria o diretório ${build.dir}/docs/javadoc
+
+- <javadoc> - gera o ficheiro javadoc no diretório anteriormente criado
+
+- <fileset> - seleciona os ficheiros a incluir no ficheiro, nomeadamente, todos os ficheiros java no diretório ${src.dir] 
+
+- <classpath> - identifica os ficheiros a incluir, nomeadamente as dependências e indica onde se encontram as classes já compiladas (pela target compile)
+```
+
+![target_javadoc_zip](imagens/target_javadoc_zip.png)
+
+Descrição dos principais elementos:
+
+```
+- <zip> - seleciona o diretório onde será criado o ficheiro ZIP
+
+- <zipfileset> - identifica o ficheiro que deve ser convertido em ZIP
+```
+
+A execução do comando `ant javadocZip` resulta na seguinte estrutura:
+
+![output_javadocZip](imagens/output_javadocZip.png)
 
 
 
