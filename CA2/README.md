@@ -1067,7 +1067,7 @@ O servidor embutido é iniciado e a aplicação fica disponível em:
 http://localhost:8080/employees
 ```
 
-## 5.9 Target DeployToDev 
+## 5.9 Target DeployToDev
 
 ## 5.10 Target runDist
 
