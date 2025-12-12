@@ -14,10 +14,29 @@ echo "-------------------------------------------------------------"
 
 
 # Dependencies
- apt-get update
- apt-get install -y apache2
- sudo apt install -y openjdk-17-jdk maven gradle
- sudo apt-get install -y git curl
+sudo apt-get update
+
+if ! command java -version; then
+    sudo apt-get install -y openjdk-17-jdk;
+fi
+
+if ! command gradle --version; then
+    sudo apt-get install -y gradle;
+fi
+
+if ! command mvn --version; then
+    sudo apt-get install -y maven;
+fi
+
+if ! command git --version; then
+    sudo apt-get install -y git;
+fi
+
+if ! command apache2 -v; then
+    sudo apt-get install -y apache2;
+fi
+
+echo "Provisioning complete!"
 
 
 REMOTE_REP="https://github.com/devops2526-1252002-1251997/devops2526-1252002-1251997.git"
