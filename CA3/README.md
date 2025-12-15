@@ -3,6 +3,7 @@
 ## Índice
 [Parte1](#parte-1)
 
+# Vagrant
 
 ## Introdução ao Vagrant 
 
@@ -456,3 +457,191 @@ Após reiniciar a máquina virtual e voltar a executar a aplicação, foi possí
 Esta validação comprova que o requisito de persistência definido no enunciado foi integralmente cumprido.
 
 ![Database](imagens/confirmacao.png)
+
+## Parte 2
+
+# Multipass
+
+## Parte 1
+
+### Z.1 Criação e configuração da VM com Multipass
+
+A máquina virtual foi criada utilizando o Multipass com a imagem Ubuntu 22.04 LTS, através do seguinte comando:
+
+```
+multipass launch 22.04 --name ca3-part1
+```
+
+Durante a execução deste comando, o Multipass utilizou um ficheiro de configuração cloud-init.yaml, responsável pelo provisioning inicial automático da máquina virtual no momento da sua criação.
+
+![Multipass](imagens/cloudinit.png)
+
+Descrição dos elementos do ficheiro cloud-init.yaml:
+
+```
+#cloud-config - Esta linha indica que o ficheiro segue o formato cloud-init, permitindo que o sistema operativo execute automaticamente as instruções de configuração durante o primeiro arranque da máquina virtual.
+
+package_update: true - Instrui o sistema a executar apt update no primeiro arranque da VM, garantindo que a lista de pacotes disponíveis está atualizada.
+
+package_upgrade: true - Instrui o sistema a executar apt upgrade, atualizando os pacotes já instalados para as versões mais recentes disponíveis nos repositórios.
+
+packages: - Secção responsável pela instalação automática de software durante o processo de inicialização da VM.
+```
+
+Os pacotes especificados são:
+```
+git: Instala o Git, utilizado para clonar e gerir repositórios de código-fonte.
+
+openjdk-17-jdk: Instala o OpenJDK 17 (Java Development Kit), necessário para compilar e executar aplicações Java e Spring Boot.
+
+maven: Instala o Apache Maven, ferramenta de automação e gestão de dependências para projetos Java.
+
+gradle: Instala o Gradle, sistema de build utilizado no projeto para compilar e executar a aplicação.
+```
+```
+runcmd: Secção que define comandos a serem executados no final do processo de provisioning, já com o sistema e os pacotes instalados.
+
+echo "JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64" >> /etc/environment: Este comando adiciona a variável de ambiente JAVA_HOME ao ficheiro /etc/environment, tornando-a disponível para todos os utilizadores do sistema. A variável JAVA_HOME é utilizada por diversas ferramentas Java (como Maven e Gradle) para localizar a instalação do JDK.
+```
+
+Este ficheiro permitiu:
+
+- a atualização inicial do sistema,
+
+- a instalação automática das dependências necessárias (Git, Java 17, Maven e Gradle),
+
+- a definição da variável de ambiente JAVA_HOME, essencial para a correta execução das aplicações Java e Spring Boot.
+
+
+Após a criação, foi confirmado que a VM se encontrava em execução:
+```
+multipass list
+```
+
+![Multipass](imagens/multipasslist.png)
+
+O acesso à máquina virtual foi feito com:
+```
+multipass shell ca3-part1
+```
+De forma a automatizar a instalação das dependências necessárias, foi criado um script de provisioning denominado `provision.sh`.
+
+O script foi inicialmente criado no host, na pasta host do trabalho (multipass-ca3).
+
+![Multipass](imagens/provisionshell.png)
+
+Posteriormente, o ficheiro foi transferido para o interior da máquina virtual e configurado como executável:
+
+```
+multipass transfer provision.sh ca3-part1:/home/ubuntu/provision.sh
+multipass exec ca3-part1 -- chmod +x /home/ubuntu/provision.sh
+```
+
+Descrição dos elementos do processo de provisioning:
+
+```
+multipass transfer provision.sh ca3-part1:/home/ubuntu/provision.sh: copia o ficheiro provision.sh do host para o interior da máquina virtual ca3-part1, colocando-o no diretório /home/ubuntu. Permite disponibilizar o script de provisioning dentro da VM para posterior execução.
+
+multipass exec ca3-part1 chmod +x /home/ubuntu/provision.sh: executa, dentro da máquina virtual, o utilitário chmod, atribuindo permissões de execução (+x) ao ficheiro provision.sh. Este passo é necessário para que o script possa ser executado como um programa.
+```
+
+Após esta configuração, o script de provisioning foi executado dentro da VM Multipass:
+```
+multipass exec ca3-part1 -- bash /home/ubuntu/provision.sh
+```
+
+Descrição dos elementos do processo de provisioning:
+```
+multipass exec ca3-part1 -- bash /home/ubuntu/provision.: executa o script provision.sh dentro da VM, utilizando o interpretador Bash. Durante esta execução, são instaladas e configuradas automaticamente todas as dependências definidas no script, garantindo que o ambiente fica corretamente preparado.
+```
+
+Este processo permitiu instalar automaticamente todas as dependências definidas no script, garantindo a correta configuração do ambiente.
+
+Por fim, foi verificada a instalação das ferramentas através da execução dos respetivos comandos -version, confirmando que as dependências se encontravam corretamente instaladas.
+
+![Multipass](imagens/gitversion.png)
+
+![Multipass](imagens/javaversion.png)
+
+![Multipass](imagens/gradleversion.png)
+
+![Multipass](imagens/mavenversion.png)
+
+![Multipass](imagens/apache2version.png)
+
+
+
+### Z.2 Clone do repositório e execução das aplicações dentro da VM
+
+Após aceder à máquina virtual, o repositório do grupo foi clonado utilizando o Git.
+
+![Clone](imagens/gitclone.png)
+
+Desta forma, todos os ficheiros do projeto ficaram disponíveis localmente no ambiente da máquina virtual.
+
+Dentro da VM, foi executada a aplicação Spring Boot com o seguinte comando:
+```
+./gradlew bootRun
+```
+
+![spring](imagens/springboot1.png)
+
+O arranque bem-sucedido da aplicação confirmou que todas as dependências foram corretamente resolvidas e que o contexto do Spring foi inicializado sem erros.
+
+O projeto Gradle basic demo foi igualmente executado dentro da máquina virtual.
+
+A execução do projeto foi realizada com o comando:
+
+```
+./gradlew runServer
+```
+
+![chat](imagens/runServer.png)
+
+
+A correta execução da aplicação confirmou que o ambiente Java e o Gradle estavam devidamente configurados na máquina virtual.
+
+Ao tentar executar o cliente da aplicação de chat dentro da máquina virtual, através do comando:
+```
+./gradlew runClient
+```
+A execução falhou com a seguinte exceção:
+
+![chat](imagens/runClient.png)
+
+A falha na execução do cliente dentro da máquina virtual não está relacionada com erros de código ou de configuração do projeto, mas sim com as limitações do ambiente de execução da VM, que não suporta aplicações gráficas.
+
+Por este motivo:
+
+- o servidor da aplicação de chat foi corretamente executado dentro da máquina virtual;
+
+- o cliente, por ser uma aplicação gráfica, deve ser executado no host, onde existe suporte para interface gráfica.
+
+### Z.3 Comunicação com o host
+
+Na solução alternativa proposta com Multipass, a interação com as aplicações a partir da máquina host apresentou algumas limitações relacionadas com a configuração de rede.
+
+#### Z.3.1 Spring app
+
+No projeto de Spring, o acesso à aplicação web através do browser da máquina host não foi consistentemente possível.
+
+Esta limitação está associada à utilização do backend VirtualBox no Windows Home, que atribui endereços IP baseados em NAT às máquinas virtuais e não disponibiliza encaminhamento automático de portas (port forwarding).
+
+Como consequência, o acesso direto do host à aplicação web em execução na VM revelou-se pouco fiável, ao contrário do que acontece na solução baseada em Vagrant, onde o port forwarding é explicitamente configurado e o acesso funciona corretamente.
+
+Apesar desta limitação, a correta execução da aplicação Spring Boot dentro da máquina virtual foi validada do comando curl, confirmando o correto funcionamento do endpoint REST.
+
+![chat](imagens/gradleoutput.png)
+
+
+#### Z.3.2 Gradle demo
+
+Relativamente à aplicação de chat simples, o servidor foi executado dentro da máquina virtual e o cliente foi executado na máquina host.
+
+O processo do servidor foi corretamente iniciado e confirmado como estando a escutar na porta esperada dentro da VM. No entanto, ao tentar estabelecer ligação a partir do cliente executado no host, a tentativa resultou numa exceção Connection refused.
+
+![chat](imagens/hostgradle.png)
+
+Este comportamento deve-se às limitações de rede do Multipass no Windows Home com backend VirtualBox, que utiliza NAT e não suporta port forwarding, impedindo a comunicação direta via sockets entre o host e a VM.
+
+Esta limitação não se verifica na solução baseada em Vagrant, onde o encaminhamento de portas permite a comunicação correta entre o host e a máquina virtual.
