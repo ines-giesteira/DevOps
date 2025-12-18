@@ -6,43 +6,51 @@
 # backwards compatibility). Please don't change it unless you know what
 # you're doing.
 Vagrant.configure("2") do |config|
-
-  config.vm.box = "bento/ubuntu-22.04"
-  config.vm.synced_folder "./shared_folder", "/vagrant"
-
-  config.vm.define "app" do |app|
-
-    config.vm.provision "shell" do |s|
-      s.env = {
-        "CLONE_REPO"   => ENV["CLONE_REPO"]   || "false",
-        "BUILD_SPRING" => ENV["BUILD_SPRING"] || "false",
-        "RUN_SPRING"   => ENV["RUN_SPRING"]   || "false",
-        "BUILD_GRADLE" => ENV["BUILD_GRADLE"] || "false",
-        "RUN_GRADLE"   => ENV["RUN_GRADLE"]   || "false"
-      }
-      s.path = "appscript.sh"
-    end
-
-    app.vm.hostname = "app"
-    app.vm.network "private_network", ip: "192.168.33.10"
-    app.vm.synced_folder "./app_folder", "/vagrant"
-
-  end
-
-  config.vm.define "db" do |db|
-    db.vm.provision "shell", path: "dbscript.sh"
-    db.vm.hostname = "database"
-    db.vm.network "private_network", ip: "192.168.33.11"
-    db.vm.synced_folder "./db_folder", "/vagrant"
-  end
-
   # The most common configuration options are documented and commented below.
   # For a complete reference, please see the online documentation at
   # https://docs.vagrantup.com.
 
+
   # Every Vagrant development environment requires a box. You can search for
   # boxes at https://vagrantcloud.com/search.
-  # config.vm.box = "base"
+  config.vm.box =  "bento/ubuntu-22.04"
+
+  # global provisioning 
+  config.vm.provision "shell", inline: <<-SHELL
+    sudo apt-get update
+  SHELL
+  
+  config.vm.define "db" do |db|
+    db.vm.hostname = "database"
+    db.vm.network "private_network", ip: "192.168.33.11"
+    # Sync folder from host to VM for persistent H2 storage
+    config.vm.synced_folder "./h2data", "/vagrant_data/h2db"
+
+    # db provisioning
+    db.vm.provision "shell", path: "dbScript.sh"
+  end
+
+  config.vm.define "app" do |app|
+    app.vm.hostname = "application"
+    app.vm.network "private_network", ip: "192.168.33.10"
+    # Sync folder from host to VM for app files(?)
+    app.vm.synced_folder "./app_folder", "/vagrant"
+    # app provisioning
+    app.vm.provision "shell" do |s|
+      s.env = {
+        "CLONE_REPO"    => ENV["CLONE_REPO"]    || "false",
+        "BUILD_SPRING"  => ENV["BUILD_SPRING"]  || "false",
+        "RUN_SPRING"    => ENV["RUN_SPRING"]    || "false",
+        "BUILD_GRADLE"  => ENV["BUILD_GRADLE"]  || "false",
+        "RUN_GRADLE"    => ENV["RUN_GRADLE"]    || "false",
+        "GIT_USERNAME"  => ENV["GIT_USERNAME"],
+        "GIT_TOKEN"     => ENV["GIT_TOKEN"]
+      }
+      s.path = "appScript.sh"
+    end
+  end
+
+  
 
   # Disable automatic box update checking. If you disable this, then
   # boxes will only be checked for updates when the user runs
@@ -73,7 +81,7 @@ Vagrant.configure("2") do |config|
   # the path on the host to the actual folder. The second argument is
   # the path on the guest to mount the folder. And the optional third
   # argument is a set of non-required options.
-  # config.vm.synced_folder "./data", "/vagrant_data"
+  config.vm.synced_folder "./shared_folder", "/vagrant_data"
 
   # Disable the default share of the current code directory. Doing this
   # provides improved isolation between the vagrant box and your host
@@ -100,9 +108,4 @@ Vagrant.configure("2") do |config|
   # Enable provisioning with a shell script. Additional provisioners such as
   # Ansible, Chef, Docker, Puppet and Salt are also available. Please see the
   # documentation for more information about their specific syntax and use.
-  # config.vm.provision "shell", inline: <<-SHELL
-  #   apt-get update
-  #   apt-get install -y apache2
-  # SHELL
-
 end
