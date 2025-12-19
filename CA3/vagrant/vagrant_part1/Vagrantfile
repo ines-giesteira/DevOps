@@ -19,11 +19,12 @@ Vagrant.configure("2") do |config|
 
   config.vm.provision "shell" do |s|
     s.env = {
-      "CLONE_REPO"    => ENV["CLONE_REPO"]    || "false",
       "BUILD_SPRING"  => ENV["BUILD_SPRING"]  || "false",
       "RUN_SPRING"    => ENV["RUN_SPRING"]    || "false",
       "BUILD_GRADLE"  => ENV["BUILD_GRADLE"]  || "false",
-      "RUN_GRADLE"    => ENV["RUN_GRADLE"]    || "false"
+      "RUN_GRADLE"    => ENV["RUN_GRADLE"]    || "false",
+      "GIT_USERNAME"  => ENV["GIT_USERNAME"],
+      "GIT_TOKEN"     => ENV["GIT_TOKEN"]
     }
     s.path = "provision.sh"
   end

@@ -5,7 +5,6 @@ set -e # If an error occurs, the script will automatically fail.
 
 # Environment variables state
 echo "---- Environment variables received by provision.sh ----"
-echo "CLONE_REPO = ${CLONE_REPO}"
 echo "BUILD_SPRING = ${BUILD_SPRING}"
 echo "RUN_SPRING = ${RUN_SPRING}"
 echo "BUILD_GRADLE = ${BUILD_GRADLE}"
@@ -16,30 +15,18 @@ echo "-------------------------------------------------------------"
 # Dependencies
 sudo apt-get update
 
-if ! command java -version; then
-    sudo apt-get install -y openjdk-17-jdk;
-fi
-
-if ! command gradle --version; then
-    sudo apt-get install -y gradle;
-fi
-
-if ! command mvn --version; then
-    sudo apt-get install -y maven;
-fi
-
 if ! command git --version; then
     sudo apt-get install -y git;
 fi
 
-if ! command apache2 -v; then
-    sudo apt-get install -y apache2;
-fi
+echo "Verifying installation"
+git --version
+
 
 echo "Provisioning complete!"
 
 
-REMOTE_REP="https://github.com/devops2526-1252002-1251997/devops2526-1252002-1251997.git"
+REMOTE_REP="https://$GIT_USERNAME:$GIT_TOKEN@github.com/devops2526-1252002-12519977/devops2526-1252002-1251997.git"
 LOCAL_REP="/home/vagrant/devops2526-1252002-1251997"
 SPRING_PATH="$LOCAL_REP/CA2/part2"
 CHAT_PATH="$LOCAL_REP/CA2/part1/gradle_basic_demo"
@@ -47,16 +34,14 @@ CHAT_PATH="$LOCAL_REP/CA2/part1/gradle_basic_demo"
 
 # Clone repository
 
-if [ "$CLONE_REPO" = "true" ]; then
-    if [ -d "$LOCAL_REP/.git" ]; then
-        echo "Repository already exists"
-    else
-        git clone "$REMOTE_REP" "$LOCAL_REP"
-        echo "Git clone done"
-    fi
+
+if [ -d "$LOCAL_REP/.git" ]; then
+    echo "Repository already exists"
 else
-    echo "Skipped git clone"
+    git clone "$REMOTE_REP" "$LOCAL_REP"
+    echo "Git clone done"
 fi
+
 
 # Spring build
 
