@@ -1,29 +1,26 @@
-# provision.sh
 #!/bin/bash
-
-set -e # If an error occurs, the script will automatically fail.
+set -e
 
 # Dependencies
+echo "Installing necessary dependencies"
 sudo apt-get update
 
-if ! command java -version; then
-    sudo apt-get install -y openjdk-17-jdk;
+if ! command -v java >/dev/null 2>&1; then
+    sudo apt-get install -y openjdk-17-jdk
 fi
 
-if ! command gradle --version; then
-    sudo apt-get install -y gradle;
+if ! command -v git >/dev/null 2>&1; then
+    sudo apt-get install -y git
 fi
 
-if ! command mvn --version; then
-    sudo apt-get install -y maven;
-fi
+echo "Configuring JAVA_HOME"
+export JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64
+export PATH=$JAVA_HOME/bin:$PATH
 
-if ! command git --version; then
-    sudo apt-get install -y git;
-fi
-
-if ! command apache2 -v; then
-    sudo apt-get install -y apache2;
-fi
+echo "Verifying installation"
+java -version
+git --version
+echo "JAVA_HOME=$JAVA_HOME"
 
 echo "Provisioning complete!"
+
