@@ -201,7 +201,7 @@ Descrição dos elementos:
 git clone "$REMOTE_REP" "$LOCAL_REP" – clona o repositório remoto definido em REMOTE_REP para o diretório local definido em LOCAL_REP.
 ```
 
-No PowerShell, a verificação da clonagem ocorre durante a execução do comando vagrant provision, que volta a correr o script de provisionamento.
+No PowerShell, a verificação da clonagem ocorre durante a execução do comando `vagrant provision`, que volta a correr o script de provisionamento.
 
 Output obtido:
 
@@ -258,6 +258,7 @@ Após definir a variável no PowerShell e executar o provisionamento:
 
 ```
 $env:RUN_SPRING="true"
+
 vagrant provision
 ```
 Output obtido:
@@ -600,7 +601,7 @@ Por este motivo:
 
 ### Z.3 Comunicação com o host
 
-Na solução alternativa proposta com Multipass, a interação com as aplicações a partir da máquina host apresentou algumas limitações relacionadas com a configuração de rede.
+Nesta secção é descrita a forma como foi estabelecida a comunicação entre a máquina host e as aplicações executadas no interior da máquina virtual, no contexto da solução alternativa baseada em Multipass. Devido às características da configuração de rede utilizada, foi necessário realizar alguns ajustes adicionais para permitir o acesso externo às aplicações, garantindo que os serviços em execução na VM pudessem ser corretamente utilizados a partir do host. São apresentados, de seguida, os procedimentos adotados para viabilizar a comunicação com a aplicação Spring Boot e com a aplicação de demonstração em Gradle.
 
 #### Z.3.1 Spring app
 
