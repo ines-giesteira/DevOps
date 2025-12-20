@@ -138,25 +138,24 @@ Foram definidas as seguintes variáveis de ambiente:
 
 Descrição dos elementos:
 ```
-- config.vm.provision "shell" - Este elemento define o tipo de provisionador utilizado pelo Vagrant. Neste caso, é utilizado um provisionador do tipo shell, o que significa que o Vagrant irá executar um script Bash durante o processo de criação ou reprovisionamento da máquina virtual
+- config.vm.provision "shell": Define um provisionador do tipo shell, permitindo executar um script Bash para instalar dependências, clonar repositórios, compilar projetos e iniciar serviços automaticamente na VM.
 
-- do |s| ... end - Este bloco permite configurar os parâmetros do provisionador. A variável s representa o objeto de configuração do provisionamento e é utilizada para definir o caminho do script e as variáveis de ambiente associadas.
+- s.env: Este bloco define um conjunto de variáveis de ambiente que são passadas para o script provision.sh. Estas variáveis permitem controlar o comportamento do provisionamento sem necessidade de alterar o código do script.
 
-- s.env = { ... } - Este bloco define um conjunto de variáveis de ambiente que são passadas para o script provision.sh. Estas variáveis permitem controlar dinamicamente quais os passos do provisionamento que devem ser executados.
+- BUILD_SPRING: Indica se o projeto Spring Boot deve ser compilado durante o provisionamento (true ou false).
 
-- CLONE_REPO – controla se o repositório é clonado para dentro da VM
+- RUN_SPRING: Controla se a aplicação Spring Boot deve ser iniciada automaticamente após o build.
 
-- BUILD_SPRING – controla se a aplicação Spring Boot é compilada
+- BUILD_GRADLE: Define se o projeto baseado em Gradle deve ser compilado durante o provisionamento.
 
-- RUN_SPRING – controla se a aplicação Spring Boot é iniciada
+- RUN_GRADLE: Indica se a aplicação Gradle deve ser executada automaticamente.
 
-- BUILD_GRADLE – controla se a aplicação de demonstração em Gradle é compilada
+- Valores por defeito (|| "false"): Caso as variáveis não estejam definidas no sistema anfitrião, assumem o valor "false", garantindo um comportamento previsível e seguro.
 
-- RUN_GRADLE – controla se a aplicação Gradle é executada
+- GIT_USERNAME e GIT_TOKEN: Utilizados para autenticação no GitHub durante o processo de clonagem do repositório privado dentro da máquina virtual, evitando pedidos interativos de credenciais.
+Estas variáveis devem ser declaradas no sistema anfitrião como variáveis de ambiente persistentes, por exemplo no PowerShell, recorrendo ao comando: <setx NOME_VARIAVEL "VALOR_VARIAVEL">
 
-- "CLONE_REPO" => ENV["CLONE_REPO"] || "false" -  Se a variável CLONE_REPO estiver definida no sistema anfitrião (host), o seu valor é passado para a máquina virtual. Caso contrário, o valor por defeito é "false". Esta variável controla se o repositório do projeto deve ou não ser clonado durante o provisionamento.
-
-- s.path = "provision.sh" - Indica o caminho para o script de provisionamento que será executado pelo Vagrant. O ficheiro provision.sh contém toda a lógica responsável por instalação de dependências, clonagem do repositório, compilação das aplicações e arranque dos serviços
+- s.path = "provision.sh": Especifica o script de provisionamento que será executado dentro da VM. Este script contém toda a lógica de instalação de dependências, clonagem do repositório, build e execução das aplicações, utilizando as variáveis de ambiente definidas anteriormente.
 ```
 
 #### X.2 Provision.sh
@@ -168,60 +167,52 @@ O script provision.sh contém a lógica de automatização da clonagem, compila�
 No início do script provision.sh foram definidas variáveis responsáveis por centralizar os caminhos do repositório remoto, do repositório local e das aplicações a configurar.
 Esta abordagem melhora a legibilidade do script, facilita a manutenção e evita a repetição de caminhos ao longo do processo de provisionamento.
 
+![Vagrant](imagens/PathsVagrant.png)
+
+
 As seguintes variáveis foram declaradas:
 ```
-- REMOTE_REP – contém o URL do repositório remoto do grupo no GitHub.
-Esta variável é utilizada durante o processo de clonagem do projeto para a máquina virtual.
+- REMOTE_REP: contém o URL do repositório remoto do grupo no GitHub. Esta variável é utilizada durante o processo de clonagem do projeto para a máquina virtual.
 
-- LOCAL_REP – define o diretório local, dentro da máquina virtual, onde o repositório será clonado. 
+- LOCAL_REP: define o diretório local, dentro da máquina virtual, onde o repositório será clonado. 
 
-- SPRING_PATH – indica o caminho para a aplicação Building REST services with Spring, desenvolvida na unidade curricular anterior. Este caminho é utilizado para executar as operações de compilação e arranque da aplicação Spring Boot.
+- SPRING_PATH: indica o caminho para a aplicação Building REST services with Spring, desenvolvida na unidade curricular anterior. Este caminho é utilizado para executar as operações de compilação e arranque da aplicação Spring Boot.
 
-- CHAT_PATH – define o caminho para a aplicação de demonstração baseada em Gradle (Gradle basic demo). Esta variável é utilizada para executar o build e a execução da aplicação de chat.
+- CHAT_PATH: define o caminho para a aplicação de demonstração baseada em Gradle (Gradle basic demo). Esta variável é utilizada para executar o build e a execução da aplicação de chat.
 ```
-![Vagrant](imagens/caminhos.png)
+
 
 #### X.2.2 Estado das variaveis de ambiente
 
 No início do script de provisionamento, é apresentada no terminal a listagem do estado das variáveis de ambiente recebidas pelo provision.sh. Esta informação tem como objetivo facilitar a validação do comportamento do provisionamento e apoiar a fase de debug.
 
-![Clonagem](imagens/estadoVariaveis.png)
+![Clonagem](imagens/variaveisVagrant.png)
 
 #### X.2.3 Clonagem do repositório
 
-A clonagem do repositório é controlada pela variável de ambiente CLONE_REPO.
-Este mecanismo permite evitar clonagens repetidas sempre que o provisionamento é executado.
+A clonagem do repositório é controlada pela verificação da existência do diretório .git no caminho de destino. Este mecanismo permite evitar clonagens repetidas sempre que o provisionamento é executado, garantindo que o repositório só é clonado caso ainda não exista localmente.
 
-![Vagrant](imagens/clonagemrep.png)
+![Vagrant](imagens/clonagemrep2.png)
 
 Descrição dos elementos:
 ```
-if [ "$CLONE_REPO" = "true" ] – condição que verifica se a clonagem foi explicitamente ativada pelo utilizador.
-
 [ -d "$LOCAL_REP/.git" ] – verifica se o repositório já existe localmente, testando a presença do diretório .git.
 
 git clone "$REMOTE_REP" "$LOCAL_REP" – clona o repositório remoto definido em REMOTE_REP para o diretório local definido em LOCAL_REP.
 ```
 
-No PowerShell, a clonagem é ativada executando os seguintes comando na pasta onde se encontra o Vagrantfile:
-
-```
-$env:CLONE_REPO="true" - define a variável de ambiente que indica ao script de provisionamento que o repositório deve ser clonado.
-
-vagrant provision -  executa novamente o provisionamento da máquina virtual existente, aplicando apenas as ações ativadas pelas variáveis de ambiente.
-```
-
-Caso a variável não seja definida, ou seja definida como "false", o passo de clonagem é ignorado.
+No PowerShell, a verificação da clonagem ocorre durante a execução do comando vagrant provision, que volta a correr o script de provisionamento.
 
 Output obtido:
 
-![Clonagem](imagens/cloneVariavel.png)
+![Clonagem](imagens/gitclonevagrant.png)
 
-O script provision.sh recebeu corretamente as variáveis de ambiente definidas no host, com CLONE_REPO=true e as restantes variáveis desativadas;
+Neste caso, o repositório ainda não existia no diretório de destino, pelo que foi realizada a clonagem.
+
+Quando o diretório já contém o repositório, é apresentado o seguinte output, indicando que a clonagem foi ignorada:
 
 ![Clonagem](imagens/outputClone.png)
 
-O repositório não foi clonado novamente, uma vez que já existia localmente;
 
 #### X.2.3 Spring build
 
@@ -243,7 +234,7 @@ vagrant provision
 
 Output obtido:
 
-![Spring](imagens/outputspring1.png)
+![Spring](imagens/outputspring11.png)
 
 ![Spring](imagens/outputspring2.png)
 
@@ -271,7 +262,7 @@ vagrant provision
 ```
 Output obtido:
 
-![Spring](imagens/runspringoutput1.png)
+![Spring](imagens/runspringoutput11.png)
 
 
 Após a execução do provisionamento com a variável de ambiente RUN_SPRING=true, a aplicação Spring Boot é iniciada dentro da máquina virtual e fica disponível para acesso a partir do sistema anfitrião (host).
@@ -311,7 +302,7 @@ vagrant provision
 ```
 Output obtido:
 
-![Gradle](imagens/outputgradle1.png)
+![Gradle](imagens/outputgradle11.png)
 
 ![Gradle](imagens/outputgradle2.png)
 
@@ -341,17 +332,21 @@ vagrant provision
 ```
 Output gerado:
 
-![Gradle](imagens/outputrungradle.png)
+![Gradle](imagens/outputrungradle11.png)
 
-![Gradle](imagens/outputrungradle1.png)
+![Gradle](imagens/outputrungradle12.png)
 
 A aplicação Gradle demo utiliza uma arquitetura cliente–servidor.
 
 O servidor é executado dentro da máquina virtual através da task runServer, ficando à escuta na porta 59001.
 
+![Gradle](imagens/runServerVagrant.png)
+
 O cliente é executado no sistema anfitrião através da task runClient, ligando-se ao servidor através da porta encaminhada pelo Vagrant.
 
-# (COLOCAR IMAGENS DO CHAT)
+![Gradle](imagens/runClientPS.png)
+
+![Gradle](imagens/chatVagrant.png)
 
 ### Y Persistência da base de dados H2
 
@@ -415,6 +410,7 @@ Para verificar a persistência, iniciamos a app:
 
 ```
 $env:RUN_SPRING="true"
+
 vagrant provision
 ```
 
@@ -438,7 +434,9 @@ Após a execução da aplicação Spring Boot, foi verificado o conteúdo do dir
 
 ```
 vagrant ssh
+
 cd h2data
+
 ls
 ```
 O ficheiro apresentado corresponde ao ficheiro físico da base de dados H2.:
@@ -466,15 +464,24 @@ Esta validação comprova que o requisito de persistência definido no enunciado
 
 ### Z.1 Criação e configuração da VM com Multipass
 
-A máquina virtual foi criada utilizando o Multipass com a imagem Ubuntu 22.04 LTS, através do seguinte comando:
+Antes da criação da máquina virtual, foi verificada a lista de redes disponíveis no sistema, de forma a garantir a correta configuração de conectividade de rede da VM:
+```
+multipass networks
+```
+
+![Database](imagens/multipassnetworks.png)
+
+De seguida, a máquina virtual foi criada utilizando o Multipass com a imagem Ubuntu 22.04 LTS, sendo-lhe atribuído o nome ca3-part1 e associada explicitamente à interface de rede Wi-Fi, através do seguinte comando:
 
 ```
-multipass launch 22.04 --name ca3-part1
+multipass launch 22.04 `
+  --name ca3-part1 `
+  --network Wi-Fi
 ```
 
 Durante a execução deste comando, o Multipass utilizou um ficheiro de configuração cloud-init.yaml, responsável pelo provisioning inicial automático da máquina virtual no momento da sua criação.
 
-![Multipass](imagens/cloudinit.png)
+![Multipass](imagens/cloud-init.png)
 
 Descrição dos elementos do ficheiro cloud-init.yaml:
 
@@ -484,56 +491,39 @@ Descrição dos elementos do ficheiro cloud-init.yaml:
 package_update: true - Instrui o sistema a executar apt update no primeiro arranque da VM, garantindo que a lista de pacotes disponíveis está atualizada.
 
 package_upgrade: true - Instrui o sistema a executar apt upgrade, atualizando os pacotes já instalados para as versões mais recentes disponíveis nos repositórios.
-
-packages: - Secção responsável pela instalação automática de software durante o processo de inicialização da VM.
 ```
 
-Os pacotes especificados são:
-```
-git: Instala o Git, utilizado para clonar e gerir repositórios de código-fonte.
+Após a criação e configuração da máquina virtual com o Multipass, foi utilizado o comando `multipass list` com o objetivo de verificar o estado da instância criada. Este comando permite confirmar se a máquina virtual se encontra em execução, bem como consultar informações relevantes como o endereço IP atribuído e a imagem do sistema operativo utilizada.
 
-openjdk-17-jdk: Instala o OpenJDK 17 (Java Development Kit), necessário para compilar e executar aplicações Java e Spring Boot.
+A listagem apresentada mostra que a máquina virtual ca3-part1 se encontra no estado Running, indicando que foi corretamente inicializada e está ativa. É também possível observar o endereço IPv4 atribuído à VM, o qual será utilizado para estabelecer comunicações de rede e testar a aplicação desenvolvida. Adicionalmente, confirma-se que a imagem em execução corresponde ao Ubuntu 22.04 LTS, conforme definido na fase de criação da máquina virtual.
 
-maven: Instala o Apache Maven, ferramenta de automação e gestão de dependências para projetos Java.
-
-gradle: Instala o Gradle, sistema de build utilizado no projeto para compilar e executar a aplicação.
-```
-```
-runcmd: Secção que define comandos a serem executados no final do processo de provisioning, já com o sistema e os pacotes instalados.
-
-echo "JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64" >> /etc/environment: Este comando adiciona a variável de ambiente JAVA_HOME ao ficheiro /etc/environment, tornando-a disponível para todos os utilizadores do sistema. A variável JAVA_HOME é utilizada por diversas ferramentas Java (como Maven e Gradle) para localizar a instalação do JDK.
-```
-
-Este ficheiro permitiu:
-
-- a atualização inicial do sistema,
-
-- a instalação automática das dependências necessárias (Git, Java 17, Maven e Gradle),
-
-- a definição da variável de ambiente JAVA_HOME, essencial para a correta execução das aplicações Java e Spring Boot.
-
-
-Após a criação, foi confirmado que a VM se encontrava em execução:
-```
-multipass list
-```
 
 ![Multipass](imagens/multipasslist.png)
+
 
 O acesso à máquina virtual foi feito com:
 ```
 multipass shell ca3-part1
 ```
-De forma a automatizar a instalação das dependências necessárias, foi criado um script de provisioning denominado `provision.sh`.
 
-O script foi inicialmente criado no host, na pasta host do trabalho (multipass-ca3).
+Para automatizar a instalação das dependências necessárias à execução da aplicação no ambiente virtual, foi criado um script de provisioning denominado provision.sh. Este script foi desenvolvido no host e é responsável por preparar o ambiente da máquina virtual de forma consistente e reprodutível.
 
-![Multipass](imagens/provisionshell.png)
+No contexto do Multipass, a imagem Ubuntu utilizada é mínima e não inclui, por defeito, o Java Development Kit (JDK). No entanto, a execução da aplicação depende do Gradle Wrapper (gradlew), o qual requer uma instalação funcional do JDK. Por esse motivo, é necessária a instalação explícita do OpenJDK 17 durante o processo de provisioning.
+
+O script começa por atualizar a lista de pacotes disponíveis e verifica se o Java e o Git se encontram instalados. Caso contrário, procede à sua instalação automática. De seguida, são configuradas as variáveis de ambiente JAVA_HOME e PATH, garantindo que a JVM correta é utilizada durante a execução da aplicação. Por fim, são executados comandos de verificação para confirmar que as dependências foram corretamente instaladas.
+
+Em contraste, no Vagrant, esta instalação não foi necessária, uma vez que a base box selecionada já incluía o JDK previamente instalado. Assim, enquanto o Multipass exige uma configuração inicial mais explícita, o Vagrant simplifica o provisioning ao disponibilizar ambientes mais completos, reduzindo o número de passos necessários.
+
+Este processo de provisioning assegura que a máquina virtual fica corretamente preparada para a compilação e execução da aplicação, independentemente do sistema anfitrião.
+
+![Multipass](imagens/provisionMultipass.png)
+
 
 Posteriormente, o ficheiro foi transferido para o interior da máquina virtual e configurado como executável:
 
 ```
 multipass transfer provision.sh ca3-part1:/home/ubuntu/provision.sh
+
 multipass exec ca3-part1 -- chmod +x /home/ubuntu/provision.sh
 ```
 
@@ -555,20 +545,7 @@ Descrição dos elementos do processo de provisioning:
 multipass exec ca3-part1 -- bash /home/ubuntu/provision.: executa o script provision.sh dentro da VM, utilizando o interpretador Bash. Durante esta execução, são instaladas e configuradas automaticamente todas as dependências definidas no script, garantindo que o ambiente fica corretamente preparado.
 ```
 
-Este processo permitiu instalar automaticamente todas as dependências definidas no script, garantindo a correta configuração do ambiente.
-
-Por fim, foi verificada a instalação das ferramentas através da execução dos respetivos comandos -version, confirmando que as dependências se encontravam corretamente instaladas.
-
-![Multipass](imagens/gitversion.png)
-
-![Multipass](imagens/javaversion.png)
-
-![Multipass](imagens/gradleversion.png)
-
-![Multipass](imagens/mavenversion.png)
-
-![Multipass](imagens/apache2version.png)
-
+Este processo permitiu automatizar a configuração do ambiente, assegurando consistência, reprodutibilidade e independência relativamente ao sistema anfitrião.
 
 
 ### Z.2 Clone do repositório e execução das aplicações dentro da VM
@@ -587,6 +564,10 @@ Dentro da VM, foi executada a aplicação Spring Boot com o seguinte comando:
 ![spring](imagens/springboot1.png)
 
 O arranque bem-sucedido da aplicação confirmou que todas as dependências foram corretamente resolvidas e que o contexto do Spring foi inicializado sem erros.
+
+A correta execução da aplicação Spring Boot dentro da máquina virtual foi também validada pelo comando curl, confirmando o correto funcionamento do endpoint REST.
+
+![chat](imagens/gradleoutput.png)
 
 O projeto Gradle basic demo foi igualmente executado dentro da máquina virtual.
 
@@ -623,25 +604,59 @@ Na solução alternativa proposta com Multipass, a interação com as aplicaçõ
 
 #### Z.3.1 Spring app
 
-No projeto de Spring, o acesso à aplicação web através do browser da máquina host não foi consistentemente possível.
+Para garantir que a aplicação Spring Boot aceita ligações externas, foi necessário configurar explicitamente o endereço e a porta de escuta do servidor. Esta configuração foi realizada no ficheiro `application.properties`.
 
-Esta limitação está associada à utilização do backend VirtualBox no Windows Home, que atribui endereços IP baseados em NAT às máquinas virtuais e não disponibiliza encaminhamento automático de portas (port forwarding).
+```
+server.address=0.0.0.0
+server.port=8080
+```
 
-Como consequência, o acesso direto do host à aplicação web em execução na VM revelou-se pouco fiável, ao contrário do que acontece na solução baseada em Vagrant, onde o port forwarding é explicitamente configurado e o acesso funciona corretamente.
+- A opção `server.address=0.0.0.0` instrui a aplicação a escutar em todas as interfaces de rede disponíveis, permitindo que pedidos provenientes do host sejam aceites. Sem esta configuração, o servidor estaria limitado ao endereço de loopback (localhost), impedindo o acesso externo à aplicação.
 
-Apesar desta limitação, a correta execução da aplicação Spring Boot dentro da máquina virtual foi validada do comando curl, confirmando o correto funcionamento do endpoint REST.
+- A propriedade `server.port=8080` define a porta utilizada pela aplicação, garantindo consistência e facilitando o acesso a partir do browser ou de outras ferramentas no host.
 
-![chat](imagens/gradleoutput.png)
+Esta configuração foi essencial para permitir a comunicação entre o host e a aplicação Spring em execução na máquina virtual Multipass, viabilizando a interação com a interface web a partir do ambiente anfitrião.
 
+![chat](imagens/runClient.png)
+
+Após a configuração da aplicação, esta foi iniciada no interior da máquina virtual através do seguinte comando:
+```
+./gradlew bootRun
+```
+De seguida, a partir da máquina host, foi possível aceder à aplicação através de um browser, utilizando o seguinte endpoint:
+```
+http://192.168.1.91:8080/employees
+```
+O acesso bem-sucedido a este endereço confirma que a aplicação Spring se encontra corretamente em execução na máquina virtual Multipass e que a comunicação entre a VM e o host foi estabelecida com sucesso.
+![springapp](imagens/outputhostmultipass.png)
 
 #### Z.3.2 Gradle demo
+Para além da aplicação Spring Boot, foi também testada a aplicação de demonstração em Gradle, correspondente a uma aplicação simples de chat cliente–servidor. Nesta aplicação, o servidor é executado no interior da máquina virtual, enquanto o cliente é executados na máquina host, permitindo validar a comunicação entre ambientes distintos.
 
-Relativamente à aplicação de chat simples, o servidor foi executado dentro da máquina virtual e o cliente foi executado na máquina host.
+O servidor foi iniciado no interior da máquina virtual através do Gradle Wrapper, utilizando o comando:
+```
+./gradlew runServer
+```
+![demo](imagens/runServerMultipassHost.png)
 
-O processo do servidor foi corretamente iniciado e confirmado como estando a escutar na porta esperada dentro da VM. No entanto, ao tentar estabelecer ligação a partir do cliente executado no host, a tentativa resultou numa exceção Connection refused.
+Para permitir a execução do cliente de chat a partir da máquina host, foi necessário realizar uma pequena alteração ao ficheiro `build.gradle` do projeto Gradle basic demo. Esta alteração teve como objetivo adaptar o cliente para estabelecer ligação ao servidor em execução na máquina virtual Multipass, utilizando o respetivo endereço IP e porta.
 
-![chat](imagens/hostgradle.png)
+Foi criada uma nova task Gradle, denominada `runClientMultipass`, conforme apresentado de seguida:
 
-Este comportamento deve-se às limitações de rede do Multipass no Windows Home com backend VirtualBox, que utiliza NAT e não suporta port forwarding, impedindo a comunicação direta via sockets entre o host e a VM.
+![demo](imagens/runClientMultipass.png)
 
-Esta limitação não se verifica na solução baseada em Vagrant, onde o encaminhamento de portas permite a comunicação correta entre o host e a máquina virtual.
+
+Esta task permite lançar o cliente de chat especificando explicitamente o endereço IP da máquina virtual Multipass (192.168.1.91) e a porta do servidor (59001). Desta forma, o cliente executado no host consegue comunicar corretamente com o servidor em execução no interior da VM.
+
+Após esta configuração, o cliente pôde ser executado a partir do host através do comando:
+```
+./gradlew runClientMultipass
+```
+
+
+![demo](imagens/runClientMultipassHost.png)
+
+![demo](imagens/chatHostMultipass.png)
+
+
+A execução bem-sucedida do cliente confirmou a correta comunicação entre o host e a máquina virtual Multipass.
