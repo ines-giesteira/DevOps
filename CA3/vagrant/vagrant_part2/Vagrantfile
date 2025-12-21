@@ -45,7 +45,7 @@ Vagrant.configure("2") do |config|
         "GIT_USERNAME"  => ENV["GIT_USERNAME"],
         "GIT_TOKEN"     => ENV["GIT_TOKEN"]
       }
-      s.path = "appScript.sh"
+      s.path = "appscript.sh"
     end
   end
 
