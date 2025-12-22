@@ -50,7 +50,7 @@ else
     echo "Skipped build"
 fi
 
-# Spring run
+# Spring run & mechanism to ensure the app VM waits for the db VM's H2 service
 
 if [ "$RUN_SPRING" = "true" ]; then
     cd "$SPRING_PATH"
