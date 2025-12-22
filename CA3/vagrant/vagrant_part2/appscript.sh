@@ -54,8 +54,22 @@ fi
 
 if [ "$RUN_SPRING" = "true" ]; then
     cd "$SPRING_PATH"
-    ./gradlew bootRun 
-    echo "App runned"
+
+    time=0
+    timeOut=60
+
+    until nc -z 192.168.33.11 9092; do
+        if [ $time -ge $timeOut ]; then
+            echo "H2 Database not available after $timeOut seconds"
+            exit 1
+        fi
+        echo "Waiting for H2 database..."
+        sleep 2
+        time=$((time+1))
+    done
+
+    ./gradlew bootRun
+    echo "Spring Boot application started"
 else
     echo "Skipped Spring run"
 fi
