@@ -21,7 +21,7 @@ Para uma utilização eficaz do Vagrant, é importante compreender alguns concei
 
 ### Vagrantfile
 
-O Vagrantfile é o ficheiro central de configuração do Vagrant. Escrito em Ruby, define de forma declarativa todas as características do ambiente virtual, incluindo:
+O `vagrantfile` é o ficheiro central de configuração do Vagrant. Escrito em Ruby, define de forma declarativa todas as características do ambiente virtual, incluindo:
 
 - A box utilizada como base da máquina virtual;
 
@@ -79,11 +79,11 @@ O Vagrant permite configurar redes virtuais e encaminhamento de portas, possibil
 
 ### Criação da máquina virtual utilizando Vagrant
 
-A partir da linha de comandos da PowerShell, foi criado um diretório vazio (`mkdir vagrant_part1`) e, nesse mesmo diretório foi utilizado o comando `vagrant init`. Este comando permitiu a criação do ficheiro Vagrantfile.
+A partir da linha de comandos da PowerShell, foi criado um diretório vazio (`mkdir vagrant_part1`) e, nesse mesmo diretório foi utilizado o comando `vagrant init`. Este comando permitiu a criação do ficheiro `vagrantfile`.
 
 ![vagrant_init_output](imagens/vagrant_init_output.png)
 
-Para automatizar a instalação de dependências dos projetos, criamos o seguinte script, o qual foi adicionado como "path" na secção de provisioning do Vagrantfile.
+Para automatizar a instalação de dependências dos projetos, criamos o seguinte script, o qual foi adicionado como "path" na secção de provisioning do `vagrantfile`.
 
 ![shell_script](imagens/shell_script1.png)
 
@@ -129,7 +129,7 @@ Esta abordagem permite controlar de forma flexível quais os passos que devem se
 
 #### X.1 Vagrantfile
 
-No ficheiro Vagrantfile, foram decladaradas as variáveis de ambiente.
+No ficheiro `vagrantfile`, foram decladaradas as variáveis de ambiente.
 
 Foram definidas as seguintes variáveis de ambiente:
 
@@ -224,7 +224,7 @@ Quando BUILD_SPRING=true, o script acede ao diretório da aplicação Spring Boo
 
 Quando BUILD_SPRING=false, a fase de compilação é ignorada, evitando recompilações desnecessárias.
 
-Para ativar a compilação da aplicação Spring Boot, devem ser executados os seguintes comandos na pasta onde se encontra o Vagrantfile:
+Para ativar a compilação da aplicação Spring Boot, devem ser executados os seguintes comandos na pasta onde se encontra o `vagrantfile`:
 
 ```
 $env:BUILD_SPRING="true"
@@ -268,7 +268,7 @@ Output obtido:
 
 Após a execução do provisionamento com a variável de ambiente RUN_SPRING=true, a aplicação Spring Boot é iniciada dentro da máquina virtual e fica disponível para acesso a partir do sistema anfitrião (host).
 
-A comunicação entre o host e a máquina virtual é realizada através de port forwarding, configurado no Vagrantfile, que encaminha a porta 8080 da VM para a porta 8080 do host.
+A comunicação entre o host e a máquina virtual é realizada através de port forwarding, configurado no `vagrantfile`, que encaminha a porta 8080 da VM para a porta 8080 do host.
 
 No caso específico desta aplicação, é possível validar o funcionamento acedendo diretamente a um endpoint REST, por exemplo:
 ```
@@ -294,7 +294,7 @@ No script de provisionamento, esta etapa é executada apenas quando a variável 
 
 ![Gradle](imagens/buildgradle.png)
 
-Para ativar a compilação da aplicação Gradle, devem ser executados os seguintes comandos na pasta onde se encontra o Vagrantfile:
+Para ativar a compilação da aplicação Gradle, devem ser executados os seguintes comandos na pasta onde se encontra o `vagrantfile`:
 
 ```
 $env:BUILD_GRADLE="true"
@@ -357,7 +357,7 @@ Por defeito, a H2 é frequentemente usada em modo in-memory, o que faz com que t
 
 #### Y.1 Pasta sincronizada para persistência
 
-No Vagrantfile, foi definida uma pasta sincronizada entre o host e a máquina virtual, destinada ao armazenamento persistente da base de dados H2:
+No `vagrantfile`, foi definida uma pasta sincronizada entre o host e a máquina virtual, destinada ao armazenamento persistente da base de dados H2:
 
 ![Database](imagens/vfdatabase.png)
 
@@ -457,11 +457,325 @@ Esta validação comprova que o requisito de persistência definido no enunciado
 
 ![Database](imagens/confirmacao.png)
 
-## Parte 2
+## Z. Parte 2
+O objetivo desta parte do trabalho é configurar um ambiente virtualizado utilizando Vagrant com duas máquinas virtuais, de forma a executar uma aplicação Spring Boot ligada a uma base de dados H2 a correr em modo servidor.
+Esta arquitetura permite simular um cenário realista de produção, onde a aplicação e a base de dados são executadas em servidores distintos e comunicam entre si através de uma ligação cliente–servidor.
+
+### Z.1 Arquitetura da solução
+A solução implementada é composta por duas máquinas virtuais (VMs), cada uma com responsabilidades bem definidas:
+
+- db – responsável pela execução da base de dados H2 em modo servidor;
+
+- app – responsável pela execução da aplicação Spring Boot.
+
+Esta separação permite uma melhor organização da infraestrutura, promovendo modularidade, isolamento de responsabilidades e maior facilidade de manutenção.
+
+### Z.2 Configuração do Vagrantfile
+A infraestrutura da Parte 2 foi definida no ficheiro `Vagrantfile`, onde é configurado um ambiente virtualizado composto por duas máquinas virtuais: uma dedicada à aplicação Spring Boot e outra à base de dados H2.
+
+A box utilizada para ambas as máquinas virtuais é:
+```
+bento/ubuntu-22.04
+```
+
+Esta box fornece um sistema operativo Linux estável e adequado para a execução de aplicações Java e serviços de base de dados.
+
+#### Z.2.1 Configuração da Máquina Virtual da Base de Dados (DB VM)
+
+A máquina virtual destinada à base de dados é definida no `vagrantfile` através do seguinte bloco de configuração:
+
+![configvagrant](imagens/dbvagrantfile.png)
+
+Cada uma destas configurações desempenha um papel específico na arquitetura da solução:
+
+```
+Identificador da VM: db
+Utilizado pelo Vagrant para gerir e executar comandos específicos sobre esta máquina virtual.
+
+Hostname: database
+Permite a identificação da máquina na rede privada e suporta resolução de nomes interna.
+
+Rede privada: 192.168.33.11
+Endereço IP estático utilizado para a comunicação interna com a aplicação Spring Boot.
+
+Encaminhamento de portas:
+Porta 8082 (guest → host) para acesso ao H2 Web Console a partir do browser da máquina host.
+
+Pasta sincronizada: ./h2data → /vagrant_data/h2db
+Utilizada para armazenamento persistente dos ficheiros da base de dados H2.
+
+Provisionamento automático: dbscript.sh
+Script responsável pela instalação das dependências, download do H2 e arranque da base de dados em modo servidor.
+```
+
+Esta configuração garante que a base de dados H2 é executada como um serviço independente, com persistência de dados e comunicação segura com a aplicação.
+
+#### Z.2.2 Máquina Virtual da Aplicação (APP VM)
+
+A máquina virtual da aplicação é responsável pela execução da aplicação Spring Boot, funcionando como cliente da base de dados H2 a correr em modo servidor na máquina virtual da base de dados.
+
+![configvagrant](imagens/appvagrantfile.png)
+
+
+A máquina virtual da aplicação é configurada no `vagrantfile` com as seguintes definições:
+
+```
+Identificador da VM: app
+Utilizado pelo Vagrant para gerir e executar comandos específicos sobre esta máquina virtual.
+
+Hostname: application
+Permite a identificação da máquina na rede privada e facilita a comunicação com a base de dados.
+
+Rede privada: 192.168.33.10
+Endereço IP estático utilizado para a comunicação interna com a máquina virtual da base de dados.
+
+Encaminhamento de portas
+Porta 8080 (guest → host) para acesso à aplicação Spring Boot a partir do browser da máquina host.
+
+Pasta sincronizada: ./app_folder → /vagrant
+Utilizada para partilha de ficheiros entre o host e a máquina virtual da aplicação.
+
+Provisionamento automático: appscript.sh
+Script responsável por clonar o repositório, instalar dependências, compilar o projeto e iniciar a aplicação.
+
+Variáveis de ambiente de controlo (BUILD_SPRING, RUN_SPRING, BUILD_GRADLE, RUN_GRADLE)
+Permitem ativar ou desativar etapas do processo de provisionamento.
+```
+### Z.3 Base de dados em Server Mode
+De forma a cumprir os requisitos deste trabalho, a configuração foi alterada para que a base de dados H2 seja executada em modo servidor, como um processo independente numa máquina virtual dedicada.
+
+Em modo servidor, o motor da base de dados H2 é iniciado separadamente da aplicação Spring Boot e permanece ativo mesmo que a aplicação seja reiniciada. A aplicação estabelece ligação à base de dados como cliente remoto, utilizando JDBC sobre TCP.
+
+#### Z.3.1 Comunicação Cliente–Servidor via JDBC
+A ligação da aplicação Spring Boot à base de dados H2 em modo servidor é definida no ficheiro `application.properties`, permitindo que a aplicação atue como cliente remoto de um serviço de base de dados independente.
+
+![servermode](imagens/applicationproperties.png)
+
+```
+spring.datasource.url=jdbc:h2:tcp://192.168.33.11:9092/mydb
+spring.datasource.username=sa
+spring.datasource.password=
+
+Estas propriedades configuram a ligação JDBC via TCP à máquina virtual da base de dados, utilizando o utilizador por defeito do H2 (sa) e uma password vazia.
+```
+```
+spring.jpa.hibernate.ddl-auto=update
+spring.jpa.database-platform=org.hibernate.dialect.H2Dialect
+
+Estas opções permitem ao Hibernate criar e atualizar automaticamente o esquema da base de dados com base nas entidades JPA, garantindo compatibilidade com o H2.
+```
+```
+spring.h2.console.enabled=true
+spring.h2.console.path=/h2-console
+
+Estas propriedades ativam o H2 Web Console, facilitando a inspeção da base de dados durante o desenvolvimento.
+```
+Com esta configuração, a aplicação deixa de utilizar uma base de dados em memória e passa a comunicar com o H2 em modo servidor, garantindo persistência de dados e uma arquitetura cliente–servidor conforme os requisitos do trabalho.
+
+#### Z.3.2 Provisionamento da Máquina Virtual da Base de Dados
+O provisionamento da máquina virtual da base de dados é realizado através do script `dbscript.sh`, que é executado automaticamente pelo Vagrant durante o arranque da DB VM. Este script garante que o serviço H2 fica corretamente instalado e disponível antes da aplicação Spring Boot tentar estabelecer ligação.
+
+Durante o processo de provisionamento são realizadas as seguintes ações:
+
+- Instalação das dependências necessárias, nomeadamente o Java (OpenJDK 17), requisito para a execução do H2.
+
+    ![servermode](imagens/jdkdb.png)
+
+    A execução da base de dados H2 requer a presença de uma Máquina Virtual Java, uma vez que o H2 é distribuído sob a forma de um ficheiro JAR executável. Por este motivo, durante o provisionamento da máquina virtual da base de dados é realizada a instalação do Java OpenJDK 17.
+
+    A escolha da versão 17 do OpenJDK garante compatibilidade com a versão do H2 utilizada, bem como estabilidade e suporte a longo prazo. A instalação é efetuada apenas caso o Java não se encontre previamente instalado.
+
+    Esta dependência é essencial para permitir o arranque correto do servidor H2 e a disponibilização do serviço de base de dados à aplicação Spring Boot.
+
+- Criação de um diretório persistente para armazenamento dos ficheiros da base de dados
+
+  ![servermode](imagens/diretoriopersistente.png)
+
+- Download do ficheiro JAR da base de dados H2
+
+  ![servermode](imagens/jarbasedados.png)
+
+  A base de dados H2 é distribuída sob a forma de um ficheiro JAR executável, o que significa que o motor da base de dados é iniciado diretamente através da Máquina Virtual Java, sem necessidade de um processo de instalação tradicional.
+
+  Por este motivo, durante o provisionamento da máquina virtual da base de dados, é necessário descarregar explicitamente o ficheiro JAR do H2. Este ficheiro contém todo o código necessário para executar o servidor H2 em modo servidor e disponibilizar tanto o serviço de base de dados como o Web Console.
+
+  No script de provisionamento, o download do ficheiro JAR é realizado apenas se este ainda não existir no diretório persistente.
+
+
+- Arranque do H2 em modo servidor, com suporte para ligações remotas via TCP e acesso ao Web Console
+
+  ![servermode](imagens/tcpmode.png)
+
+  O H2 é iniciado em modo servidor através da execução do respetivo ficheiro JAR, utilizando as seguintes opções de configuração:
+
+  ```
+  tcp: Ativa o H2 em modo servidor, permitindo ligações remotas à base de dados através de JDBC.
+
+  tcpAllowOthers: Autoriza ligações externas ao servidor H2, possibilitando que a aplicação Spring Boot, executada numa máquina virtual distinta, se ligue à base de dados.
+
+  tcpPort 9092: Define a porta TCP utilizada pelo serviço H2 para aceitar ligações JDBC provenientes da aplicação.
+
+  web: Ativa o H2 Web Console, disponibilizando uma interface gráfica para inspeção e consulta da base de dados.
+
+  webAllowOthers: Permite o acesso ao Web Console a partir de outras máquinas, incluindo a máquina host.
+
+  webPort 8082: Define a porta utilizada para o acesso ao H2 Web Console via browser.
+
+  -baseDir /vagrant_data/h2db: Especifica o diretório base onde os ficheiros da base de dados são armazenados, garantindo persistência dos dados através de uma pasta sincronizada.
+  ```
+
+#### Z.3.3 Criação Inicial da Base de Dados
+No modo servidor (TCP), o H2 restringe a criação remota de bases de dados por omissão. Para contornar esta restrição, a base de dados foi inicializada localmente através do H2 Web Console.
+O H2 Web Console pode ser acedido a partir da máquina host através do endereço:
+```
+http://localhost:8082
+```
+Parâmetros de ligação utilizados:
+-	JDBC URL: jdbc:h2:tcp://192.168.33.11:9092/mydb
+-	User: sa
+-	Password: (vazia)
+
+![servermode](imagens/h2_console.png)
+
+Após a primeira ligação, o ficheiro da base de dados é criado no diretório persistente:
+
+![servermode](imagens/vagrant_data.png)
+```
+mydb.mv.db
+```
+
+
+#### Z.3.3 Criação Inicial da Base de Dados
+No modo servidor (TCP), o H2 restringe a criação remota de bases de dados por omissão. Para contornar esta restrição, a base de dados foi inicializada localmente através do H2 Web Console.
+O H2 Web Console pode ser acedido a partir da máquina host através do endereço:
+```
+http://localhost:8082
+```
+Parâmetros de ligação utilizados:
+-	JDBC URL: jdbc:h2:tcp://192.168.33.11:9092/mydb
+-	User: sa
+-	Password: (vazia)
+
+![servermode](imagens/h2_console.png)
+
+Após a primeira ligação, o ficheiro da base de dados é criado no diretório persistente:
+
+```
+mydb.mv.db
+```
+![servermode](imagens/vagrant_data.png)
+
+A presença deste ficheiro confirma que a base de dados foi criada com sucesso e armazenada em disco, deixando de funcionar em modo in-memory. A partir deste momento, tanto a aplicação Spring Boot como o H2 Web Console conseguem ligar-se à base de dados sem erros, utilizando a ligação JDBC em modo servidor.
+
+Este procedimento garante uma inicialização segura da base de dados e assegura a persistência dos dados, cumprindo os requisitos definidos para a execução do H2 em modo servidor numa arquitetura cliente–servidor.
+
+
+
+#### Z.3.4 Verificação da Ligação App ↔ Base de Dados
+
+Após a criação inicial da base de dados e a configuração da infraestrutura, foi realizada a verificação da comunicação entre a aplicação Spring Boot e a base de dados H2 em modo servidor.
+
+Em primeiro lugar, foi executado o provisionamento da máquina virtual da base de dados, garantindo que o serviço H2 é corretamente iniciado em modo servidor:
+```
+vagrant provision db
+```
+
+![servermode](imagens/VagrantDB.png)
+
+
+
+De seguida, foi executado o provisionamento da máquina virtual da aplicação, responsável por compilar e iniciar a aplicação Spring Boot apenas após a confirmação de que a base de dados se encontra disponível:
+```
+vagrant provision app
+```
+A verificação da ligação foi efetuada através do acesso aos endpoints REST disponibilizados pela aplicação, confirmando que a aplicação consegue estabelecer ligação à base de dados, persistir informação e recuperar dados armazenados.
+
+O acesso ao endpoint:
+```
+http://localhost:8080/employees
+```
+
+![Spring](imagens/http.png)
+
+
+Retorna uma resposta válida em formato JSON com os registos persistidos, demonstrando que:
+
+- A aplicação Spring Boot foi iniciada corretamente
+
+- A ligação JDBC à base de dados H2 foi estabelecida com sucesso
+
+- As entidades JPA foram corretamente mapeadas para a base de dados
+
+- Os dados estão a ser persistidos e recuperados a partir do H2 em modo servidor
+
+Adicionalmente, os mesmos dados podem ser observados diretamente no H2 Web Console, através de consultas SQL. Para além da utilização de ferramentas como o Postman para interação com a API REST, é também possível inserir novos registos diretamente na base de dados através do H2 Web Console, confirmando assim a consistência e o correto funcionamento da comunicação entre a aplicação e a base de dados.
+
+Através do Web Console, é possível executar comandos SQL manualmente. Por exemplo, a consulta:
+```
+SELECT * FROM EMPLOYEE;
+```
+permite visualizar todos os registos existentes na tabela EMPLOYEE, confirmando que os dados persistidos pela aplicação Spring Boot estão corretamente armazenados, como ilustrado na interface do console.
+
+![Spring](imagens/H2CreateEmployee2.png)
+
+Adicionalmente, novos registos podem ser inseridos diretamente na base de dados através de comandos SQL, como por exemplo:
+```
+INSERT INTO EMPLOYEE (ID, FIRST_NAME, LAST_NAME, ROLE)
+VALUES (3, 'John', 'Smith', 'Software Developer');
+```
+
+![Spring](imagens/H2CreateEmployee.png)
+
+Após a execução deste comando, o novo registo passa a estar imediatamente disponível na base de dados, sendo visível tanto no H2 Web Console como através dos endpoints REST da aplicação.
+
+![Spring](imagens/BrowserEmployees2.png)
+
+Este procedimento demonstra que a base de dados H2 em modo servidor aceita operações de leitura e escrita a partir de diferentes clientes, validando a consistência dos dados e o correto funcionamento da comunicação entre a aplicação Spring Boot e a base de dados.
+
+### Z.4 Alocação de Recursos das Máquinas Virtuais
+De forma a evitar estrangulamentos de desempenho e garantir o correto funcionamento da aplicação e da base de dados, foram atribuídos recursos suficientes às máquinas virtuais, nomeadamente CPU, memória e espaço em disco.
+
+A definição destes recursos é específica do provider utilizado e foi realizada através do bloco `config.vm.provider` no ficheiro `Vagrantfile`.
+
+![recursos](imagens/recursosvm.png)
+
+Com esta configuração, cada máquina virtual dispõe de:
+
+- 1024 MB de memória RAM, suficientes para a execução da aplicação Spring Boot e do servidor H2
+
+- 2 CPUs virtuais, garantindo capacidade de processamento adequada para as operações realizadas
+
+Relativamente ao espaço em disco, foi utilizada a capacidade padrão disponibilizada pela box base (bento/ubuntu-22.04), complementada pela utilização de pastas sincronizadas para armazenamento persistente dos dados da base de dados. Esta abordagem assegura espaço suficiente para os ficheiros da base de dados e evita limitações de armazenamento na máquina virtual.
+
+### Z.5 Verificação de Disponibilidade da Base de Dados no Arranque da Aplicação
+De forma a garantir que a aplicação Spring Boot apenas é iniciada após a base de dados H2 estar disponível, foi implementado um startup check no processo de provisionamento da máquina virtual da aplicação.
+
+Este mecanismo é necessário porque a aplicação e a base de dados são executadas em máquinas virtuais distintas, e o arranque da APP VM pode ocorrer antes de o serviço H2 estar totalmente operacional na DB VM. Sem esta verificação, a aplicação poderia falhar ao tentar estabelecer ligação à base de dados durante o arranque.
+
+#### Z.5.1 Implementação do Startup Check
+O controlo é realizado no script `appscript.sh`, através de um ciclo que verifica periodicamente a disponibilidade do serviço H2 na máquina virtual da base de dados, utilizando a porta TCP configurada para ligações JDBC.
+
+![check](imagens/waitingmechanism.png)
+
+Este código realiza as seguintes ações:
+
+- Verifica se a porta 9092 da DB VM (192.168.33.11) está aberta
+
+- Aguarda até que o serviço H2 esteja disponível
+
+- Repete a verificação em intervalos regulares
+
+- Interrompe o processo caso o tempo máximo de espera seja ultrapassado
+
+![check](imagens/WaitingDB.png)
+
+Apenas após a confirmação de que o serviço H2 se encontra ativo, a aplicação Spring Boot é iniciada.
+
 
 # Multipass
 
 ## Parte 1
+
 
 ### Z.1 Criação e configuração da VM com Multipass
 
