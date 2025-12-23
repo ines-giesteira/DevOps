@@ -623,28 +623,7 @@ Durante o processo de provisionamento são realizadas as seguintes ações:
 
   -baseDir /vagrant_data/h2db: Especifica o diretório base onde os ficheiros da base de dados são armazenados, garantindo persistência dos dados através de uma pasta sincronizada.
   ```
-
-#### Z.3.3 Criação Inicial da Base de Dados
-No modo servidor (TCP), o H2 restringe a criação remota de bases de dados por omissão. Para contornar esta restrição, a base de dados foi inicializada localmente através do H2 Web Console.
-O H2 Web Console pode ser acedido a partir da máquina host através do endereço:
-```
-http://localhost:8082
-```
-Parâmetros de ligação utilizados:
--	JDBC URL: jdbc:h2:tcp://192.168.33.11:9092/mydb
--	User: sa
--	Password: (vazia)
-
-![servermode](imagens/h2_console.png)
-
-Após a primeira ligação, o ficheiro da base de dados é criado no diretório persistente:
-
-![servermode](imagens/vagrant_data.png)
-```
-mydb.mv.db
-```
-
-
+  
 #### Z.3.3 Criação Inicial da Base de Dados
 No modo servidor (TCP), o H2 restringe a criação remota de bases de dados por omissão. Para contornar esta restrição, a base de dados foi inicializada localmente através do H2 Web Console.
 O H2 Web Console pode ser acedido a partir da máquina host através do endereço:
