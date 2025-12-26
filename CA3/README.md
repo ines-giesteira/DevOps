@@ -513,7 +513,6 @@ Esta configuração garante que a base de dados H2 é executada como um serviço
 #### Z.2.2 Máquina Virtual da Aplicação (APP VM)
 
 A máquina virtual da aplicação é responsável pela execução da aplicação Spring Boot, funcionando como cliente da base de dados H2 a correr em modo servidor na máquina virtual da base de dados.
-# REVER
 
 ![configvagrant](imagens/appvagrantfile.png)
 
@@ -539,7 +538,7 @@ Utilizada para partilha de ficheiros entre o host e a máquina virtual da aplica
 Provisionamento automático: appscript.sh
 Script responsável por clonar o repositório, instalar dependências, compilar o projeto e iniciar a aplicação.
 
-Variáveis de ambiente de controlo (BUILD_SPRING, RUN_SPRING, BUILD_GRADLE, RUN_GRADLE)
+Variáveis de ambiente de controlo (BUILD_SPRING, RUN_SPRING)
 Permitem ativar ou desativar etapas do processo de provisionamento.
 ```
 ### Z.3 Base de dados em Server Mode
