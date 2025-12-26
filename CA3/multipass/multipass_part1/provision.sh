@@ -65,7 +65,7 @@ echo "Provisioning complete!"
 if [ "$RUN_SPRING" = "true" ]; then
     cd "$SPRING_PATH"
     ./gradlew bootRun 
-    echo "App runned"
+    echo "App running"
 else
     echo "Skipped Spring run"
 fi
@@ -85,7 +85,7 @@ fi
 if [ "$RUN_GRADLE" = "true" ]; then
     cd "$CHAT_PATH"
     ./gradlew runServer 
-    echo "App runned"
+    echo "App running"
 else
     echo "Skipped app running"
 fi
