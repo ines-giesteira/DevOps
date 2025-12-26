@@ -577,11 +577,11 @@ O provisionamento da máquina virtual da base de dados é realizado através do 
 
 Durante o processo de provisionamento são realizadas as seguintes ações:
 
-- Instalação das dependências necessárias, nomeadamente o Java (OpenJDK 17), requisito para a execução do H2.
+- Instalação das dependência necessária, nomeadamente o Java (OpenJDK 17), requisito para a execução do H2.
 
     ![servermode](imagens/jdkdb.png)
 
-    A execução da base de dados H2 requer a presença de uma Máquina Virtual Java, uma vez que o H2 é distribuído sob a forma de um ficheiro JAR executável. Por este motivo, durante o provisionamento da máquina virtual da base de dados é realizada a instalação do Java OpenJDK 17.
+    A execução da base de dados H2 requer a presença de uma JVM, uma vez que o H2 é distribuído sob a forma de um ficheiro JAR executável. Por este motivo, durante o provisionamento da máquina virtual da base de dados é realizada a instalação do Java OpenJDK 17.
 
     A escolha da versão 17 do OpenJDK garante compatibilidade com a versão do H2 utilizada, bem como estabilidade e suporte a longo prazo. A instalação é efetuada apenas caso o Java não se encontre previamente instalado.
 
@@ -595,7 +595,7 @@ Durante o processo de provisionamento são realizadas as seguintes ações:
 
   ![servermode](imagens/jarbasedados.png)
 
-  A base de dados H2 é distribuída sob a forma de um ficheiro JAR executável, o que significa que o motor da base de dados é iniciado diretamente através da Máquina Virtual Java, sem necessidade de um processo de instalação tradicional.
+  A base de dados H2 é distribuída sob a forma de um ficheiro JAR executável, o que significa que o motor da base de dados é iniciado diretamente através da JVM, sem necessidade de um processo de instalação tradicional.
 
   Por este motivo, durante o provisionamento da máquina virtual da base de dados, é necessário descarregar explicitamente o ficheiro JAR do H2. Este ficheiro contém todo o código necessário para executar o servidor H2 em modo servidor e disponibilizar tanto o serviço de base de dados como o Web Console.
 
