@@ -513,6 +513,7 @@ Esta configuração garante que a base de dados H2 é executada como um serviço
 #### Z.2.2 Máquina Virtual da Aplicação (APP VM)
 
 A máquina virtual da aplicação é responsável pela execução da aplicação Spring Boot, funcionando como cliente da base de dados H2 a correr em modo servidor na máquina virtual da base de dados.
+# REVER
 
 ![configvagrant](imagens/appvagrantfile.png)
 
@@ -648,9 +649,40 @@ A presença deste ficheiro confirma que a base de dados foi criada com sucesso e
 
 Este procedimento garante uma inicialização segura da base de dados e assegura a persistência dos dados, cumprindo os requisitos definidos para a execução do H2 em modo servidor numa arquitetura cliente–servidor.
 
+#### Z.3.4 Provisionamento da Máquina Virtual da Aplicação
+O provisionamento da máquina virtual responsável pela aplicação é orquestrado pelo script appscript.sh.
+
+O processo de configuração divide-se nas seguintes etapas:
+
+#### 1- Gestão de Dependências e Repositório
+
+ O script inicia pela atualização dos pacotes do sistema e garante a instalação do Git e do Java (OpenJDK 17). A instalação do Java é um pré-requisito mandatório para a execução do Gradle Wrapper e da própria aplicação Spring Boot.
+ 
+ ![appscript](imagens/appscriptdepend.png)
 
 
-#### Z.3.4 Verificação da Ligação App ↔ Base de Dados
+ De seguida, verifica a existência do repositório local. 
+ Se a pasta do projeto já existir, o script assume que o ambiente está configurado (evitando erros de git clone duplicado). Se não existir, efetua a clonagem do repositório remoto utilizando as credenciais fornecidas via variáveis de ambiente (GIT_USERNAME, GIT_TOKEN), garantindo a segurança das credenciais que não ficam hardcoded no script.
+
+ ![appscript](imagens/cloneappscript.png)
+
+
+#### 2- Compilação Condicional (Build) 
+
+Através da variável de ambiente BUILD_SPRING, o script decide se deve executar a tarefa de build do Gradle.
+
+Se BUILD_SPRING="true", o comando ./gradlew build é executado na diretoria do projeto. Caso contrário, esta etapa é ignorada, poupando tempo em reinícios onde o código não foi alterado.
+
+ ![appscript](imagens/buildappscript.png)
+
+#### 3- Execução da Aplicação (Run) 
+
+De forma análoga, a variável RUN_SPRING controla o arranque da aplicação.
+Se ativa, o comando ./gradlew bootRun é invocado para iniciar o servidor Spring Boot.
+
+ ![appscript](imagens/runappscript.png)
+
+#### Z.3.5 Verificação da Ligação App ↔ Base de Dados
 
 Após a criação inicial da base de dados e a configuração da infraestrutura, foi realizada a verificação da comunicação entre a aplicação Spring Boot e a base de dados H2 em modo servidor.
 
@@ -799,16 +831,15 @@ O acesso à máquina virtual foi feito com:
 ```
 multipass shell ca3-part1
 ```
+Para automatizar a configuração do ambiente, foi desenvolvido o script `provision.sh`. Este script garante que a máquina virtual possui todas as dependências necessárias de forma autónoma e segura.
 
-Para automatizar a instalação das dependências necessárias à execução da aplicação no ambiente virtual, foi criado um script de provisioning denominado provision.sh. Este script foi desenvolvido no host e é responsável por preparar o ambiente da máquina virtual de forma consistente e reprodutível.
+O processo inicia-se com a atualização dos repositórios do sistema, seguida de uma verificação inteligente das ferramentas instaladas. O script deteta se o Git ou o Java (OpenJDK 17) estão em falta e instala-os automaticamente apenas se necessário. 
 
-No contexto do Multipass, a imagem Ubuntu utilizada é mínima e não inclui, por defeito, o Java Development Kit (JDK). No entanto, a execução da aplicação depende do Gradle Wrapper (gradlew), o qual requer uma instalação funcional do JDK. Por esse motivo, é necessária a instalação explícita do OpenJDK 17 durante o processo de provisioning.
+A instalação do Git é essencial para permitir a clonagem do repositório remoto para o ambiente local da VM. Já o OpenJDK 17 é um pré-requisito mandatório, pois tanto o sistema de build (Gradle Wrapper) como a própria aplicação Spring Boot dependem da Java Virtual Machine (JVM) para a compilação e execução do código.
 
-O script começa por atualizar a lista de pacotes disponíveis e verifica se o Java e o Git se encontram instalados. Caso contrário, procede à sua instalação automática. De seguida, são configuradas as variáveis de ambiente JAVA_HOME e PATH, garantindo que a JVM correta é utilizada durante a execução da aplicação. Por fim, são executados comandos de verificação para confirmar que as dependências foram corretamente instaladas.
+Adicionalmente, configura as variáveis de ambiente JAVA_HOME e PATH para garantir que o sistema localiza corretamente os executáveis do Java.
 
-Em contraste, no Vagrant, esta instalação não foi necessária, uma vez que a base box selecionada já incluía o JDK previamente instalado. Assim, enquanto o Multipass exige uma configuração inicial mais explícita, o Vagrant simplifica o provisioning ao disponibilizar ambientes mais completos, reduzindo o número de passos necessários.
-
-Este processo de provisioning assegura que a máquina virtual fica corretamente preparada para a compilação e execução da aplicação, independentemente do sistema anfitrião.
+Por fim, o script executa comandos de validação (-version), confirmando que o ambiente está corretamente configurado e pronto para compilar e executar a aplicação.
 
 ![Multipass](imagens/provisionMultipass.png)
 
@@ -894,7 +925,11 @@ Por este motivo:
 
 ### Z.3 Comunicação com o host
 
-Nesta secção é descrita a forma como foi estabelecida a comunicação entre a máquina host e as aplicações executadas no interior da máquina virtual, no contexto da solução alternativa baseada em Multipass. Devido às características da configuração de rede utilizada, foi necessário realizar alguns ajustes adicionais para permitir o acesso externo às aplicações, garantindo que os serviços em execução na VM pudessem ser corretamente utilizados a partir do host. São apresentados, de seguida, os procedimentos adotados para viabilizar a comunicação com a aplicação Spring Boot e com a aplicação de demonstração em Gradle.
+Nesta secção é descrita a forma como foi estabelecida a comunicação entre a máquina host e as aplicações executadas no interior da máquina virtual, no contexto da solução alternativa baseada em Multipass.
+
+Ao contrário do Vagrant, que facilita a configuração de Port Forwarding, permitindo mapear transparentemente portas da VM para o localhost do anfitrião, o Multipass não oferece este mecanismo de forma nativa na sua configuração padrão. Por este motivo, a comunicação não pode ser realizada via localhost. Em vez disso, o Multipass atribui um endereço IP único à instância, que deve ser utilizado explicitamente para estabelecer a ligação.
+
+Esta diferença arquitetural obriga a que o acesso aos serviços (como a aplicação Spring Boot e a demonstração Gradle) seja feito diretamente através do IP da VM.
 
 #### Z.3.1 Spring app
 
