@@ -107,20 +107,37 @@ git clone https://github.com/devops2526-1252002-12519977/devops2526-1252002-1251
 
 ### Interaction with applications
 
-### CA2 - part1
 
-verificar se de facto é necessário colocar ip estático
+### Aplicação de Chat
+
+De forma a tornar possível colocar o servidor a correr na vm e o cliente no host (e vice-versa), foi necessário fazer port forwarding. Neste caso, permitimos o mapeamento do porto 59001 no host para o porto 59001 na máquina virtual.
+
+![port_forwarding](imagens/port_forwarding.png)
+
+Após esta configuração, podemos então executar o servidor e o cliente em diferentes máquinas.
+
+* Quando corremos o servidor na vm e o cliente no host, funciona tudo como esperado
+
+  ![server_chat](imagens/.png)
 
 
-fiz port forwarding 59001 para 59001, corri o server na vm e o client no host
+* Contudo, quando corremos o servidor no host, não é possível executar o cliente na vm, visto que esta não possui um graphical user interface (GUI), razão pela qual a janela da aplicação não consegue abrir.
 
-quando corremos o server na vm e o client no host, tudo ok
-quando corremos o server no host e o client na vm, não funciona porque a vm não possui um graphical user interface (GUI)
 
-temos de criar variável de ambiente para host do ip para correr em todas as maquinas??
+### Payroll Aplication
 
-### CA2 - part2
-fiz port forwarding 8080 para 8080, corri o bootRun na vm e abri o http://localhost:8080/employees no host
+Tal como para a aplicação anterior, foi necessário mais uma vez configurar port forwarding
+
+* Quando executamos o bootRun na vm e acedemos a http://localhost:8080/employees no host
+
+  ![employees](imagens/.png)
+
+8080 para 8080, corri o bootRun na vm e abri o http://localhost:8080/employees no host
+
+
+
+
+
 
 ### X. Automatização do cloning, building e arranque das aplicações
 
@@ -353,7 +370,7 @@ O cliente é executado no sistema anfitrião através da task runClient, ligando
 
 # (COLOCAR IMAGENS DO CHAT)
 
-### Y Persistência da base de dados H2
+### Persistência da base de dados H2
 
 Tem como o objetivo de garantir que a base de dados H2 mantém os dados mesmo após reinícios da máquina virtual, utilizando armazenamento em disco num diretório sincronizado entre o host e a VM.
 
@@ -459,6 +476,26 @@ Esta validação comprova que o requisito de persistência definido no enunciado
 ![Database](imagens/confirmacao.png)
 
 ## Parte 2
+
+### Chaves SSH
+criação chaves ssh
+
+`ssh-keygen -t rsa -b 2048 -f $env:USERPROFILE\.ssh\vagrant_key_ca3part2`
+
+`ssh-keygen -t ed25519 -f $env:USERPROFILE\.ssh\vagrant_key_ca3part2`
+
+para verificar chaves existentes
+
+`ls $env:USERPROFILE\.ssh`
+
+
+`config.ssh.private_key_path = ["~/.ssh/vagrant_key_ca3part2", "~/.vagrant.d/insecure_private_key"]`
+
+este array permite que o vagrant utilize primeiro a insecure key para dar up e fazer setup da nossa chave
+
+é preciso destruir as vms e voltar a dar vagrant up
+
+
 
 # Multipass
 
