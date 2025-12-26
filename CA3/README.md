@@ -21,7 +21,7 @@ Para uma utilização eficaz do Vagrant, é importante compreender alguns concei
 
 ### Vagrantfile
 
-O Vagrantfile é o ficheiro central de configuração do Vagrant. Escrito em Ruby, define de forma declarativa todas as características do ambiente virtual, incluindo:
+O `vagrantfile` é o ficheiro central de configuração do Vagrant. Escrito em Ruby, define de forma declarativa todas as características do ambiente virtual, incluindo:
 
 - A box utilizada como base da máquina virtual;
 
@@ -79,11 +79,11 @@ O Vagrant permite configurar redes virtuais e encaminhamento de portas, possibil
 
 ### Criação da máquina virtual utilizando Vagrant
 
-A partir da linha de comandos da PowerShell, foi criado um diretório vazio (`mkdir vagrant_part1`) e, nesse mesmo diretório foi utilizado o comando `vagrant init`. Este comando permitiu a criação do ficheiro Vagrantfile.
+A partir da linha de comandos da PowerShell, foi criado um diretório vazio (`mkdir vagrant_part1`) e, nesse mesmo diretório foi utilizado o comando `vagrant init`. Este comando permitiu a criação do ficheiro `vagrantfile`.
 
 ![vagrant_init_output](imagens/vagrant_init_output.png)
 
-Para automatizar a instalação de dependências dos projetos, criamos o seguinte script, o qual foi adicionado como "path" na secção de provisioning do Vagrantfile.
+Para automatizar a instalação de dependências dos projetos, criamos o seguinte script, o qual foi adicionado como "path" na secção de provisioning do `vagrantfile`.
 
 ![shell_script](imagens/shell_script1.png)
 
@@ -146,7 +146,7 @@ Esta abordagem permite controlar de forma flexível quais os passos que devem se
 
 #### X.1 Vagrantfile
 
-No ficheiro Vagrantfile, foram decladaradas as variáveis de ambiente.
+No ficheiro `vagrantfile`, foram decladaradas as variáveis de ambiente.
 
 Foram definidas as seguintes variáveis de ambiente:
 
@@ -155,25 +155,24 @@ Foram definidas as seguintes variáveis de ambiente:
 
 Descrição dos elementos:
 ```
-- config.vm.provision "shell" - Este elemento define o tipo de provisionador utilizado pelo Vagrant. Neste caso, é utilizado um provisionador do tipo shell, o que significa que o Vagrant irá executar um script Bash durante o processo de criação ou reprovisionamento da máquina virtual
+- config.vm.provision "shell": Define um provisionador do tipo shell, permitindo executar um script Bash para instalar dependências, clonar repositórios, compilar projetos e iniciar serviços automaticamente na VM.
 
-- do |s| ... end - Este bloco permite configurar os parâmetros do provisionador. A variável s representa o objeto de configuração do provisionamento e é utilizada para definir o caminho do script e as variáveis de ambiente associadas.
+- s.env: Este bloco define um conjunto de variáveis de ambiente que são passadas para o script provision.sh. Estas variáveis permitem controlar o comportamento do provisionamento sem necessidade de alterar o código do script.
 
-- s.env = { ... } - Este bloco define um conjunto de variáveis de ambiente que são passadas para o script provision.sh. Estas variáveis permitem controlar dinamicamente quais os passos do provisionamento que devem ser executados.
+- BUILD_SPRING: Indica se o projeto Spring Boot deve ser compilado durante o provisionamento (true ou false).
 
-- CLONE_REPO – controla se o repositório é clonado para dentro da VM
+- RUN_SPRING: Controla se a aplicação Spring Boot deve ser iniciada automaticamente após o build.
 
-- BUILD_SPRING – controla se a aplicação Spring Boot é compilada
+- BUILD_GRADLE: Define se o projeto baseado em Gradle deve ser compilado durante o provisionamento.
 
-- RUN_SPRING – controla se a aplicação Spring Boot é iniciada
+- RUN_GRADLE: Indica se a aplicação Gradle deve ser executada automaticamente.
 
-- BUILD_GRADLE – controla se a aplicação de demonstração em Gradle é compilada
+- Valores por defeito (|| "false"): Caso as variáveis não estejam definidas no sistema anfitrião, assumem o valor "false", garantindo um comportamento previsível e seguro.
 
-- RUN_GRADLE – controla se a aplicação Gradle é executada
+- GIT_USERNAME e GIT_TOKEN: Utilizados para autenticação no GitHub durante o processo de clonagem do repositório privado dentro da máquina virtual, evitando pedidos interativos de credenciais.
+Estas variáveis devem ser declaradas no sistema anfitrião como variáveis de ambiente persistentes, por exemplo no PowerShell, recorrendo ao comando: <setx NOME_VARIAVEL "VALOR_VARIAVEL">
 
-- "CLONE_REPO" => ENV["CLONE_REPO"] || "false" -  Se a variável CLONE_REPO estiver definida no sistema anfitrião (host), o seu valor é passado para a máquina virtual. Caso contrário, o valor por defeito é "false". Esta variável controla se o repositório do projeto deve ou não ser clonado durante o provisionamento.
-
-- s.path = "provision.sh" - Indica o caminho para o script de provisionamento que será executado pelo Vagrant. O ficheiro provision.sh contém toda a lógica responsável por instalação de dependências, clonagem do repositório, compilação das aplicações e arranque dos serviços
+- s.path = "provision.sh": Especifica o script de provisionamento que será executado dentro da VM. Este script contém toda a lógica de instalação de dependências, clonagem do repositório, build e execução das aplicações, utilizando as variáveis de ambiente definidas anteriormente.
 ```
 
 #### X.2 Provision.sh
@@ -185,60 +184,52 @@ O script provision.sh contém a lógica de automatização da clonagem, compila�
 No início do script provision.sh foram definidas variáveis responsáveis por centralizar os caminhos do repositório remoto, do repositório local e das aplicações a configurar.
 Esta abordagem melhora a legibilidade do script, facilita a manutenção e evita a repetição de caminhos ao longo do processo de provisionamento.
 
+![Vagrant](imagens/PathsVagrant.png)
+
+
 As seguintes variáveis foram declaradas:
 ```
-- REMOTE_REP – contém o URL do repositório remoto do grupo no GitHub.
-Esta variável é utilizada durante o processo de clonagem do projeto para a máquina virtual.
+- REMOTE_REP: contém o URL do repositório remoto do grupo no GitHub. Esta variável é utilizada durante o processo de clonagem do projeto para a máquina virtual.
 
-- LOCAL_REP – define o diretório local, dentro da máquina virtual, onde o repositório será clonado. 
+- LOCAL_REP: define o diretório local, dentro da máquina virtual, onde o repositório será clonado. 
 
-- SPRING_PATH – indica o caminho para a aplicação Building REST services with Spring, desenvolvida na unidade curricular anterior. Este caminho é utilizado para executar as operações de compilação e arranque da aplicação Spring Boot.
+- SPRING_PATH: indica o caminho para a aplicação Building REST services with Spring, desenvolvida na unidade curricular anterior. Este caminho é utilizado para executar as operações de compilação e arranque da aplicação Spring Boot.
 
-- CHAT_PATH – define o caminho para a aplicação de demonstração baseada em Gradle (Gradle basic demo). Esta variável é utilizada para executar o build e a execução da aplicação de chat.
+- CHAT_PATH: define o caminho para a aplicação de demonstração baseada em Gradle (Gradle basic demo). Esta variável é utilizada para executar o build e a execução da aplicação de chat.
 ```
-![Vagrant](imagens/caminhos.png)
+
 
 #### X.2.2 Estado das variaveis de ambiente
 
 No início do script de provisionamento, é apresentada no terminal a listagem do estado das variáveis de ambiente recebidas pelo provision.sh. Esta informação tem como objetivo facilitar a validação do comportamento do provisionamento e apoiar a fase de debug.
 
-![Clonagem](imagens/estadoVariaveis.png)
+![Clonagem](imagens/variaveisVagrant.png)
 
 #### X.2.3 Clonagem do repositório
 
-A clonagem do repositório é controlada pela variável de ambiente CLONE_REPO.
-Este mecanismo permite evitar clonagens repetidas sempre que o provisionamento é executado.
+A clonagem do repositório é controlada pela verificação da existência do diretório .git no caminho de destino. Este mecanismo permite evitar clonagens repetidas sempre que o provisionamento é executado, garantindo que o repositório só é clonado caso ainda não exista localmente.
 
-![Vagrant](imagens/clonagemrep.png)
+![Vagrant](imagens/clonagemrep2.png)
 
 Descrição dos elementos:
 ```
-if [ "$CLONE_REPO" = "true" ] – condição que verifica se a clonagem foi explicitamente ativada pelo utilizador.
-
 [ -d "$LOCAL_REP/.git" ] – verifica se o repositório já existe localmente, testando a presença do diretório .git.
 
 git clone "$REMOTE_REP" "$LOCAL_REP" – clona o repositório remoto definido em REMOTE_REP para o diretório local definido em LOCAL_REP.
 ```
 
-No PowerShell, a clonagem é ativada executando os seguintes comando na pasta onde se encontra o Vagrantfile:
-
-```
-$env:CLONE_REPO="true" - define a variável de ambiente que indica ao script de provisionamento que o repositório deve ser clonado.
-
-vagrant provision -  executa novamente o provisionamento da máquina virtual existente, aplicando apenas as ações ativadas pelas variáveis de ambiente.
-```
-
-Caso a variável não seja definida, ou seja definida como "false", o passo de clonagem é ignorado.
+No PowerShell, a verificação da clonagem ocorre durante a execução do comando `vagrant provision`, que volta a correr o script de provisionamento.
 
 Output obtido:
 
-![Clonagem](imagens/cloneVariavel.png)
+![Clonagem](imagens/gitclonevagrant.png)
 
-O script provision.sh recebeu corretamente as variáveis de ambiente definidas no host, com CLONE_REPO=true e as restantes variáveis desativadas;
+Neste caso, o repositório ainda não existia no diretório de destino, pelo que foi realizada a clonagem.
+
+Quando o diretório já contém o repositório, é apresentado o seguinte output, indicando que a clonagem foi ignorada:
 
 ![Clonagem](imagens/outputClone.png)
 
-O repositório não foi clonado novamente, uma vez que já existia localmente;
 
 #### X.2.3 Spring build
 
@@ -250,7 +241,7 @@ Quando BUILD_SPRING=true, o script acede ao diretório da aplicação Spring Boo
 
 Quando BUILD_SPRING=false, a fase de compilação é ignorada, evitando recompilações desnecessárias.
 
-Para ativar a compilação da aplicação Spring Boot, devem ser executados os seguintes comandos na pasta onde se encontra o Vagrantfile:
+Para ativar a compilação da aplicação Spring Boot, devem ser executados os seguintes comandos na pasta onde se encontra o `vagrantfile`:
 
 ```
 $env:BUILD_SPRING="true"
@@ -260,7 +251,7 @@ vagrant provision
 
 Output obtido:
 
-![Spring](imagens/outputspring1.png)
+![Spring](imagens/outputspring11.png)
 
 ![Spring](imagens/outputspring2.png)
 
@@ -284,16 +275,17 @@ Após definir a variável no PowerShell e executar o provisionamento:
 
 ```
 $env:RUN_SPRING="true"
+
 vagrant provision
 ```
 Output obtido:
 
-![Spring](imagens/runspringoutput1.png)
+![Spring](imagens/runspringoutput11.png)
 
 
 Após a execução do provisionamento com a variável de ambiente RUN_SPRING=true, a aplicação Spring Boot é iniciada dentro da máquina virtual e fica disponível para acesso a partir do sistema anfitrião (host).
 
-A comunicação entre o host e a máquina virtual é realizada através de port forwarding, configurado no Vagrantfile, que encaminha a porta 8080 da VM para a porta 8080 do host.
+A comunicação entre o host e a máquina virtual é realizada através de port forwarding, configurado no `vagrantfile`, que encaminha a porta 8080 da VM para a porta 8080 do host.
 
 No caso específico desta aplicação, é possível validar o funcionamento acedendo diretamente a um endpoint REST, por exemplo:
 ```
@@ -319,7 +311,7 @@ No script de provisionamento, esta etapa é executada apenas quando a variável 
 
 ![Gradle](imagens/buildgradle.png)
 
-Para ativar a compilação da aplicação Gradle, devem ser executados os seguintes comandos na pasta onde se encontra o Vagrantfile:
+Para ativar a compilação da aplicação Gradle, devem ser executados os seguintes comandos na pasta onde se encontra o `vagrantfile`:
 
 ```
 $env:BUILD_GRADLE="true"
@@ -328,7 +320,7 @@ vagrant provision
 ```
 Output obtido:
 
-![Gradle](imagens/outputgradle1.png)
+![Gradle](imagens/outputgradle11.png)
 
 ![Gradle](imagens/outputgradle2.png)
 
@@ -358,17 +350,21 @@ vagrant provision
 ```
 Output gerado:
 
-![Gradle](imagens/outputrungradle.png)
+![Gradle](imagens/outputrungradle11.png)
 
-![Gradle](imagens/outputrungradle1.png)
+![Gradle](imagens/outputrungradle12.png)
 
 A aplicação Gradle demo utiliza uma arquitetura cliente–servidor.
 
 O servidor é executado dentro da máquina virtual através da task runServer, ficando à escuta na porta 59001.
 
+![Gradle](imagens/runServerVagrant.png)
+
 O cliente é executado no sistema anfitrião através da task runClient, ligando-se ao servidor através da porta encaminhada pelo Vagrant.
 
-# (COLOCAR IMAGENS DO CHAT)
+![Gradle](imagens/runClientPS.png)
+
+![Gradle](imagens/chatVagrant.png)
 
 ### Persistência da base de dados H2
 
@@ -378,7 +374,7 @@ Por defeito, a H2 é frequentemente usada em modo in-memory, o que faz com que t
 
 #### Y.1 Pasta sincronizada para persistência
 
-No Vagrantfile, foi definida uma pasta sincronizada entre o host e a máquina virtual, destinada ao armazenamento persistente da base de dados H2:
+No `vagrantfile`, foi definida uma pasta sincronizada entre o host e a máquina virtual, destinada ao armazenamento persistente da base de dados H2:
 
 ![Database](imagens/vfdatabase.png)
 
@@ -432,6 +428,7 @@ Para verificar a persistência, iniciamos a app:
 
 ```
 $env:RUN_SPRING="true"
+
 vagrant provision
 ```
 
@@ -455,7 +452,9 @@ Após a execução da aplicação Spring Boot, foi verificado o conteúdo do dir
 
 ```
 vagrant ssh
+
 cd h2data
+
 ls
 ```
 O ficheiro apresentado corresponde ao ficheiro físico da base de dados H2.:
@@ -475,7 +474,299 @@ Esta validação comprova que o requisito de persistência definido no enunciado
 
 ![Database](imagens/confirmacao.png)
 
-## Parte 2
+## Z. Parte 2
+O objetivo desta parte do trabalho é configurar um ambiente virtualizado utilizando Vagrant com duas máquinas virtuais, de forma a executar uma aplicação Spring Boot ligada a uma base de dados H2 a correr em modo servidor.
+Esta arquitetura permite simular um cenário realista de produção, onde a aplicação e a base de dados são executadas em servidores distintos e comunicam entre si através de uma ligação cliente–servidor.
+
+### Z.1 Arquitetura da solução
+A solução implementada é composta por duas máquinas virtuais (VMs), cada uma com responsabilidades bem definidas:
+
+- db – responsável pela execução da base de dados H2 em modo servidor;
+
+- app – responsável pela execução da aplicação Spring Boot.
+
+Esta separação permite uma melhor organização da infraestrutura, promovendo modularidade, isolamento de responsabilidades e maior facilidade de manutenção.
+
+### Z.2 Configuração do Vagrantfile
+A infraestrutura da Parte 2 foi definida no ficheiro `Vagrantfile`, onde é configurado um ambiente virtualizado composto por duas máquinas virtuais: uma dedicada à aplicação Spring Boot e outra à base de dados H2.
+
+A box utilizada para ambas as máquinas virtuais é:
+```
+bento/ubuntu-22.04
+```
+
+Esta box fornece um sistema operativo Linux estável e adequado para a execução de aplicações Java e serviços de base de dados.
+
+#### Z.2.1 Configuração da Máquina Virtual da Base de Dados (DB VM)
+
+A máquina virtual destinada à base de dados é definida no `vagrantfile` através do seguinte bloco de configuração:
+
+![configvagrant](imagens/dbvagrantfile.png)
+
+Cada uma destas configurações desempenha um papel específico na arquitetura da solução:
+
+```
+Identificador da VM: db
+Utilizado pelo Vagrant para gerir e executar comandos específicos sobre esta máquina virtual.
+
+Hostname: database
+Permite a identificação da máquina na rede privada e suporta resolução de nomes interna.
+
+Rede privada: 192.168.33.11
+Endereço IP estático utilizado para a comunicação interna com a aplicação Spring Boot.
+
+Encaminhamento de portas:
+Porta 8082 (guest → host) para acesso ao H2 Web Console a partir do browser da máquina host.
+
+Pasta sincronizada: ./h2data → /vagrant_data/h2db
+Utilizada para armazenamento persistente dos ficheiros da base de dados H2.
+
+Provisionamento automático: dbscript.sh
+Script responsável pela instalação das dependências, download do H2 e arranque da base de dados em modo servidor.
+```
+
+Esta configuração garante que a base de dados H2 é executada como um serviço independente, com persistência de dados e comunicação segura com a aplicação.
+
+#### Z.2.2 Máquina Virtual da Aplicação (APP VM)
+
+A máquina virtual da aplicação é responsável pela execução da aplicação Spring Boot, funcionando como cliente da base de dados H2 a correr em modo servidor na máquina virtual da base de dados.
+
+![configvagrant](imagens/appvagrantfile.png)
+
+
+A máquina virtual da aplicação é configurada no `vagrantfile` com as seguintes definições:
+
+```
+Identificador da VM: app
+Utilizado pelo Vagrant para gerir e executar comandos específicos sobre esta máquina virtual.
+
+Hostname: application
+Permite a identificação da máquina na rede privada e facilita a comunicação com a base de dados.
+
+Rede privada: 192.168.33.10
+Endereço IP estático utilizado para a comunicação interna com a máquina virtual da base de dados.
+
+Encaminhamento de portas
+Porta 8080 (guest → host) para acesso à aplicação Spring Boot a partir do browser da máquina host.
+
+Pasta sincronizada: ./app_folder → /vagrant
+Utilizada para partilha de ficheiros entre o host e a máquina virtual da aplicação.
+
+Provisionamento automático: appscript.sh
+Script responsável por clonar o repositório, instalar dependências, compilar o projeto e iniciar a aplicação.
+
+Variáveis de ambiente de controlo (BUILD_SPRING, RUN_SPRING, BUILD_GRADLE, RUN_GRADLE)
+Permitem ativar ou desativar etapas do processo de provisionamento.
+```
+### Z.3 Base de dados em Server Mode
+De forma a cumprir os requisitos deste trabalho, a configuração foi alterada para que a base de dados H2 seja executada em modo servidor, como um processo independente numa máquina virtual dedicada.
+
+Em modo servidor, o motor da base de dados H2 é iniciado separadamente da aplicação Spring Boot e permanece ativo mesmo que a aplicação seja reiniciada. A aplicação estabelece ligação à base de dados como cliente remoto, utilizando JDBC sobre TCP.
+
+#### Z.3.1 Comunicação Cliente–Servidor via JDBC
+A ligação da aplicação Spring Boot à base de dados H2 em modo servidor é definida no ficheiro `application.properties`, permitindo que a aplicação atue como cliente remoto de um serviço de base de dados independente.
+
+![servermode](imagens/applicationproperties.png)
+
+```
+spring.datasource.url=jdbc:h2:tcp://192.168.33.11:9092/mydb
+spring.datasource.username=sa
+spring.datasource.password=
+
+Estas propriedades configuram a ligação JDBC via TCP à máquina virtual da base de dados, utilizando o utilizador por defeito do H2 (sa) e uma password vazia.
+```
+```
+spring.jpa.hibernate.ddl-auto=update
+spring.jpa.database-platform=org.hibernate.dialect.H2Dialect
+
+Estas opções permitem ao Hibernate criar e atualizar automaticamente o esquema da base de dados com base nas entidades JPA, garantindo compatibilidade com o H2.
+```
+```
+spring.h2.console.enabled=true
+spring.h2.console.path=/h2-console
+
+Estas propriedades ativam o H2 Web Console, facilitando a inspeção da base de dados durante o desenvolvimento.
+```
+Com esta configuração, a aplicação deixa de utilizar uma base de dados em memória e passa a comunicar com o H2 em modo servidor, garantindo persistência de dados e uma arquitetura cliente–servidor conforme os requisitos do trabalho.
+
+#### Z.3.2 Provisionamento da Máquina Virtual da Base de Dados
+O provisionamento da máquina virtual da base de dados é realizado através do script `dbscript.sh`, que é executado automaticamente pelo Vagrant durante o arranque da DB VM. Este script garante que o serviço H2 fica corretamente instalado e disponível antes da aplicação Spring Boot tentar estabelecer ligação.
+
+Durante o processo de provisionamento são realizadas as seguintes ações:
+
+- Instalação das dependências necessárias, nomeadamente o Java (OpenJDK 17), requisito para a execução do H2.
+
+    ![servermode](imagens/jdkdb.png)
+
+    A execução da base de dados H2 requer a presença de uma Máquina Virtual Java, uma vez que o H2 é distribuído sob a forma de um ficheiro JAR executável. Por este motivo, durante o provisionamento da máquina virtual da base de dados é realizada a instalação do Java OpenJDK 17.
+
+    A escolha da versão 17 do OpenJDK garante compatibilidade com a versão do H2 utilizada, bem como estabilidade e suporte a longo prazo. A instalação é efetuada apenas caso o Java não se encontre previamente instalado.
+
+    Esta dependência é essencial para permitir o arranque correto do servidor H2 e a disponibilização do serviço de base de dados à aplicação Spring Boot.
+
+- Criação de um diretório persistente para armazenamento dos ficheiros da base de dados
+
+  ![servermode](imagens/diretoriopersistente.png)
+
+- Download do ficheiro JAR da base de dados H2
+
+  ![servermode](imagens/jarbasedados.png)
+
+  A base de dados H2 é distribuída sob a forma de um ficheiro JAR executável, o que significa que o motor da base de dados é iniciado diretamente através da Máquina Virtual Java, sem necessidade de um processo de instalação tradicional.
+
+  Por este motivo, durante o provisionamento da máquina virtual da base de dados, é necessário descarregar explicitamente o ficheiro JAR do H2. Este ficheiro contém todo o código necessário para executar o servidor H2 em modo servidor e disponibilizar tanto o serviço de base de dados como o Web Console.
+
+  No script de provisionamento, o download do ficheiro JAR é realizado apenas se este ainda não existir no diretório persistente.
+
+
+- Arranque do H2 em modo servidor, com suporte para ligações remotas via TCP e acesso ao Web Console
+
+  ![servermode](imagens/tcpmode.png)
+
+  O H2 é iniciado em modo servidor através da execução do respetivo ficheiro JAR, utilizando as seguintes opções de configuração:
+
+  ```
+  tcp: Ativa o H2 em modo servidor, permitindo ligações remotas à base de dados através de JDBC.
+
+  tcpAllowOthers: Autoriza ligações externas ao servidor H2, possibilitando que a aplicação Spring Boot, executada numa máquina virtual distinta, se ligue à base de dados.
+
+  tcpPort 9092: Define a porta TCP utilizada pelo serviço H2 para aceitar ligações JDBC provenientes da aplicação.
+
+  web: Ativa o H2 Web Console, disponibilizando uma interface gráfica para inspeção e consulta da base de dados.
+
+  webAllowOthers: Permite o acesso ao Web Console a partir de outras máquinas, incluindo a máquina host.
+
+  webPort 8082: Define a porta utilizada para o acesso ao H2 Web Console via browser.
+
+  -baseDir /vagrant_data/h2db: Especifica o diretório base onde os ficheiros da base de dados são armazenados, garantindo persistência dos dados através de uma pasta sincronizada.
+  ```
+  
+#### Z.3.3 Criação Inicial da Base de Dados
+No modo servidor (TCP), o H2 restringe a criação remota de bases de dados por omissão. Para contornar esta restrição, a base de dados foi inicializada localmente através do H2 Web Console.
+O H2 Web Console pode ser acedido a partir da máquina host através do endereço:
+```
+http://localhost:8082
+```
+Parâmetros de ligação utilizados:
+-	JDBC URL: jdbc:h2:tcp://192.168.33.11:9092/mydb
+-	User: sa
+-	Password: (vazia)
+
+![servermode](imagens/h2_console.png)
+
+Após a primeira ligação, o ficheiro da base de dados é criado no diretório persistente:
+
+```
+mydb.mv.db
+```
+![servermode](imagens/vagrant_data.png)
+
+A presença deste ficheiro confirma que a base de dados foi criada com sucesso e armazenada em disco, deixando de funcionar em modo in-memory. A partir deste momento, tanto a aplicação Spring Boot como o H2 Web Console conseguem ligar-se à base de dados sem erros, utilizando a ligação JDBC em modo servidor.
+
+Este procedimento garante uma inicialização segura da base de dados e assegura a persistência dos dados, cumprindo os requisitos definidos para a execução do H2 em modo servidor numa arquitetura cliente–servidor.
+
+
+
+#### Z.3.4 Verificação da Ligação App ↔ Base de Dados
+
+Após a criação inicial da base de dados e a configuração da infraestrutura, foi realizada a verificação da comunicação entre a aplicação Spring Boot e a base de dados H2 em modo servidor.
+
+Em primeiro lugar, foi executado o provisionamento da máquina virtual da base de dados, garantindo que o serviço H2 é corretamente iniciado em modo servidor:
+```
+vagrant provision db
+```
+
+![servermode](imagens/VagrantDB.png)
+
+
+
+De seguida, foi executado o provisionamento da máquina virtual da aplicação, responsável por compilar e iniciar a aplicação Spring Boot apenas após a confirmação de que a base de dados se encontra disponível:
+```
+vagrant provision app
+```
+A verificação da ligação foi efetuada através do acesso aos endpoints REST disponibilizados pela aplicação, confirmando que a aplicação consegue estabelecer ligação à base de dados, persistir informação e recuperar dados armazenados.
+
+O acesso ao endpoint:
+```
+http://localhost:8080/employees
+```
+
+![Spring](imagens/http.png)
+
+
+Retorna uma resposta válida em formato JSON com os registos persistidos, demonstrando que:
+
+- A aplicação Spring Boot foi iniciada corretamente
+
+- A ligação JDBC à base de dados H2 foi estabelecida com sucesso
+
+- As entidades JPA foram corretamente mapeadas para a base de dados
+
+- Os dados estão a ser persistidos e recuperados a partir do H2 em modo servidor
+
+Adicionalmente, os mesmos dados podem ser observados diretamente no H2 Web Console, através de consultas SQL. Para além da utilização de ferramentas como o Postman para interação com a API REST, é também possível inserir novos registos diretamente na base de dados através do H2 Web Console, confirmando assim a consistência e o correto funcionamento da comunicação entre a aplicação e a base de dados.
+
+Através do Web Console, é possível executar comandos SQL manualmente. Por exemplo, a consulta:
+```
+SELECT * FROM EMPLOYEE;
+```
+permite visualizar todos os registos existentes na tabela EMPLOYEE, confirmando que os dados persistidos pela aplicação Spring Boot estão corretamente armazenados, como ilustrado na interface do console.
+
+![Spring](imagens/H2CreateEmployee2.png)
+
+Adicionalmente, novos registos podem ser inseridos diretamente na base de dados através de comandos SQL, como por exemplo:
+```
+INSERT INTO EMPLOYEE (ID, FIRST_NAME, LAST_NAME, ROLE)
+VALUES (3, 'John', 'Smith', 'Software Developer');
+```
+
+![Spring](imagens/H2CreateEmployee.png)
+
+Após a execução deste comando, o novo registo passa a estar imediatamente disponível na base de dados, sendo visível tanto no H2 Web Console como através dos endpoints REST da aplicação.
+
+![Spring](imagens/BrowserEmployees2.png)
+
+Este procedimento demonstra que a base de dados H2 em modo servidor aceita operações de leitura e escrita a partir de diferentes clientes, validando a consistência dos dados e o correto funcionamento da comunicação entre a aplicação Spring Boot e a base de dados.
+
+### Z.4 Alocação de Recursos das Máquinas Virtuais
+De forma a evitar estrangulamentos de desempenho e garantir o correto funcionamento da aplicação e da base de dados, foram atribuídos recursos suficientes às máquinas virtuais, nomeadamente CPU, memória e espaço em disco.
+
+A definição destes recursos é específica do provider utilizado e foi realizada através do bloco `config.vm.provider` no ficheiro `Vagrantfile`.
+
+![recursos](imagens/recursosvm.png)
+
+Com esta configuração, cada máquina virtual dispõe de:
+
+- 1024 MB de memória RAM, suficientes para a execução da aplicação Spring Boot e do servidor H2
+
+- 2 CPUs virtuais, garantindo capacidade de processamento adequada para as operações realizadas
+
+Relativamente ao espaço em disco, foi utilizada a capacidade padrão disponibilizada pela box base (bento/ubuntu-22.04), complementada pela utilização de pastas sincronizadas para armazenamento persistente dos dados da base de dados. Esta abordagem assegura espaço suficiente para os ficheiros da base de dados e evita limitações de armazenamento na máquina virtual.
+
+### Z.5 Verificação de Disponibilidade da Base de Dados no Arranque da Aplicação
+De forma a garantir que a aplicação Spring Boot apenas é iniciada após a base de dados H2 estar disponível, foi implementado um startup check no processo de provisionamento da máquina virtual da aplicação.
+
+Este mecanismo é necessário porque a aplicação e a base de dados são executadas em máquinas virtuais distintas, e o arranque da APP VM pode ocorrer antes de o serviço H2 estar totalmente operacional na DB VM. Sem esta verificação, a aplicação poderia falhar ao tentar estabelecer ligação à base de dados durante o arranque.
+
+#### Z.5.1 Implementação do Startup Check
+O controlo é realizado no script `appscript.sh`, através de um ciclo que verifica periodicamente a disponibilidade do serviço H2 na máquina virtual da base de dados, utilizando a porta TCP configurada para ligações JDBC.
+
+![check](imagens/waitingmechanism.png)
+
+Este código realiza as seguintes ações:
+
+- Verifica se a porta 9092 da DB VM (192.168.33.11) está aberta
+
+- Aguarda até que o serviço H2 esteja disponível
+
+- Repete a verificação em intervalos regulares
+
+- Interrompe o processo caso o tempo máximo de espera seja ultrapassado
+
+![check](imagens/WaitingDB.png)
+
+Apenas após a confirmação de que o serviço H2 se encontra ativo, a aplicação Spring Boot é iniciada.
+
 
 ### Chaves SSH
 criação chaves ssh
@@ -501,17 +792,27 @@ este array permite que o vagrant utilize primeiro a insecure key para dar up e f
 
 ## Parte 1
 
+
 ### Z.1 Criação e configuração da VM com Multipass
 
-A máquina virtual foi criada utilizando o Multipass com a imagem Ubuntu 22.04 LTS, através do seguinte comando:
+Antes da criação da máquina virtual, foi verificada a lista de redes disponíveis no sistema, de forma a garantir a correta configuração de conectividade de rede da VM:
+```
+multipass networks
+```
+
+![Database](imagens/multipassnetworks.png)
+
+De seguida, a máquina virtual foi criada utilizando o Multipass com a imagem Ubuntu 22.04 LTS, sendo-lhe atribuído o nome ca3-part1 e associada explicitamente à interface de rede Wi-Fi, através do seguinte comando:
 
 ```
-multipass launch 22.04 --name ca3-part1
+multipass launch 22.04 `
+  --name ca3-part1 `
+  --network Wi-Fi
 ```
 
 Durante a execução deste comando, o Multipass utilizou um ficheiro de configuração cloud-init.yaml, responsável pelo provisioning inicial automático da máquina virtual no momento da sua criação.
 
-![Multipass](imagens/cloudinit.png)
+![Multipass](imagens/cloud-init.png)
 
 Descrição dos elementos do ficheiro cloud-init.yaml:
 
@@ -521,56 +822,39 @@ Descrição dos elementos do ficheiro cloud-init.yaml:
 package_update: true - Instrui o sistema a executar apt update no primeiro arranque da VM, garantindo que a lista de pacotes disponíveis está atualizada.
 
 package_upgrade: true - Instrui o sistema a executar apt upgrade, atualizando os pacotes já instalados para as versões mais recentes disponíveis nos repositórios.
-
-packages: - Secção responsável pela instalação automática de software durante o processo de inicialização da VM.
 ```
 
-Os pacotes especificados são:
-```
-git: Instala o Git, utilizado para clonar e gerir repositórios de código-fonte.
+Após a criação e configuração da máquina virtual com o Multipass, foi utilizado o comando `multipass list` com o objetivo de verificar o estado da instância criada. Este comando permite confirmar se a máquina virtual se encontra em execução, bem como consultar informações relevantes como o endereço IP atribuído e a imagem do sistema operativo utilizada.
 
-openjdk-17-jdk: Instala o OpenJDK 17 (Java Development Kit), necessário para compilar e executar aplicações Java e Spring Boot.
+A listagem apresentada mostra que a máquina virtual ca3-part1 se encontra no estado Running, indicando que foi corretamente inicializada e está ativa. É também possível observar o endereço IPv4 atribuído à VM, o qual será utilizado para estabelecer comunicações de rede e testar a aplicação desenvolvida. Adicionalmente, confirma-se que a imagem em execução corresponde ao Ubuntu 22.04 LTS, conforme definido na fase de criação da máquina virtual.
 
-maven: Instala o Apache Maven, ferramenta de automação e gestão de dependências para projetos Java.
-
-gradle: Instala o Gradle, sistema de build utilizado no projeto para compilar e executar a aplicação.
-```
-```
-runcmd: Secção que define comandos a serem executados no final do processo de provisioning, já com o sistema e os pacotes instalados.
-
-echo "JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64" >> /etc/environment: Este comando adiciona a variável de ambiente JAVA_HOME ao ficheiro /etc/environment, tornando-a disponível para todos os utilizadores do sistema. A variável JAVA_HOME é utilizada por diversas ferramentas Java (como Maven e Gradle) para localizar a instalação do JDK.
-```
-
-Este ficheiro permitiu:
-
-- a atualização inicial do sistema,
-
-- a instalação automática das dependências necessárias (Git, Java 17, Maven e Gradle),
-
-- a definição da variável de ambiente JAVA_HOME, essencial para a correta execução das aplicações Java e Spring Boot.
-
-
-Após a criação, foi confirmado que a VM se encontrava em execução:
-```
-multipass list
-```
 
 ![Multipass](imagens/multipasslist.png)
+
 
 O acesso à máquina virtual foi feito com:
 ```
 multipass shell ca3-part1
 ```
-De forma a automatizar a instalação das dependências necessárias, foi criado um script de provisioning denominado `provision.sh`.
 
-O script foi inicialmente criado no host, na pasta host do trabalho (multipass-ca3).
+Para automatizar a instalação das dependências necessárias à execução da aplicação no ambiente virtual, foi criado um script de provisioning denominado provision.sh. Este script foi desenvolvido no host e é responsável por preparar o ambiente da máquina virtual de forma consistente e reprodutível.
 
-![Multipass](imagens/provisionshell.png)
+No contexto do Multipass, a imagem Ubuntu utilizada é mínima e não inclui, por defeito, o Java Development Kit (JDK). No entanto, a execução da aplicação depende do Gradle Wrapper (gradlew), o qual requer uma instalação funcional do JDK. Por esse motivo, é necessária a instalação explícita do OpenJDK 17 durante o processo de provisioning.
+
+O script começa por atualizar a lista de pacotes disponíveis e verifica se o Java e o Git se encontram instalados. Caso contrário, procede à sua instalação automática. De seguida, são configuradas as variáveis de ambiente JAVA_HOME e PATH, garantindo que a JVM correta é utilizada durante a execução da aplicação. Por fim, são executados comandos de verificação para confirmar que as dependências foram corretamente instaladas.
+
+Em contraste, no Vagrant, esta instalação não foi necessária, uma vez que a base box selecionada já incluía o JDK previamente instalado. Assim, enquanto o Multipass exige uma configuração inicial mais explícita, o Vagrant simplifica o provisioning ao disponibilizar ambientes mais completos, reduzindo o número de passos necessários.
+
+Este processo de provisioning assegura que a máquina virtual fica corretamente preparada para a compilação e execução da aplicação, independentemente do sistema anfitrião.
+
+![Multipass](imagens/provisionMultipass.png)
+
 
 Posteriormente, o ficheiro foi transferido para o interior da máquina virtual e configurado como executável:
 
 ```
 multipass transfer provision.sh ca3-part1:/home/ubuntu/provision.sh
+
 multipass exec ca3-part1 -- chmod +x /home/ubuntu/provision.sh
 ```
 
@@ -592,20 +876,7 @@ Descrição dos elementos do processo de provisioning:
 multipass exec ca3-part1 -- bash /home/ubuntu/provision.: executa o script provision.sh dentro da VM, utilizando o interpretador Bash. Durante esta execução, são instaladas e configuradas automaticamente todas as dependências definidas no script, garantindo que o ambiente fica corretamente preparado.
 ```
 
-Este processo permitiu instalar automaticamente todas as dependências definidas no script, garantindo a correta configuração do ambiente.
-
-Por fim, foi verificada a instalação das ferramentas através da execução dos respetivos comandos -version, confirmando que as dependências se encontravam corretamente instaladas.
-
-![Multipass](imagens/gitversion.png)
-
-![Multipass](imagens/javaversion.png)
-
-![Multipass](imagens/gradleversion.png)
-
-![Multipass](imagens/mavenversion.png)
-
-![Multipass](imagens/apache2version.png)
-
+Este processo permitiu automatizar a configuração do ambiente, assegurando consistência, reprodutibilidade e independência relativamente ao sistema anfitrião.
 
 
 ### Z.2 Clone do repositório e execução das aplicações dentro da VM
@@ -624,6 +895,10 @@ Dentro da VM, foi executada a aplicação Spring Boot com o seguinte comando:
 ![spring](imagens/springboot1.png)
 
 O arranque bem-sucedido da aplicação confirmou que todas as dependências foram corretamente resolvidas e que o contexto do Spring foi inicializado sem erros.
+
+A correta execução da aplicação Spring Boot dentro da máquina virtual foi também validada pelo comando curl, confirmando o correto funcionamento do endpoint REST.
+
+![chat](imagens/gradleoutput.png)
 
 O projeto Gradle basic demo foi igualmente executado dentro da máquina virtual.
 
@@ -656,29 +931,63 @@ Por este motivo:
 
 ### Z.3 Comunicação com o host
 
-Na solução alternativa proposta com Multipass, a interação com as aplicações a partir da máquina host apresentou algumas limitações relacionadas com a configuração de rede.
+Nesta secção é descrita a forma como foi estabelecida a comunicação entre a máquina host e as aplicações executadas no interior da máquina virtual, no contexto da solução alternativa baseada em Multipass. Devido às características da configuração de rede utilizada, foi necessário realizar alguns ajustes adicionais para permitir o acesso externo às aplicações, garantindo que os serviços em execução na VM pudessem ser corretamente utilizados a partir do host. São apresentados, de seguida, os procedimentos adotados para viabilizar a comunicação com a aplicação Spring Boot e com a aplicação de demonstração em Gradle.
 
 #### Z.3.1 Spring app
 
-No projeto de Spring, o acesso à aplicação web através do browser da máquina host não foi consistentemente possível.
+Para garantir que a aplicação Spring Boot aceita ligações externas, foi necessário configurar explicitamente o endereço e a porta de escuta do servidor. Esta configuração foi realizada no ficheiro `application.properties`.
 
-Esta limitação está associada à utilização do backend VirtualBox no Windows Home, que atribui endereços IP baseados em NAT às máquinas virtuais e não disponibiliza encaminhamento automático de portas (port forwarding).
+```
+server.address=0.0.0.0
+server.port=8080
+```
 
-Como consequência, o acesso direto do host à aplicação web em execução na VM revelou-se pouco fiável, ao contrário do que acontece na solução baseada em Vagrant, onde o port forwarding é explicitamente configurado e o acesso funciona corretamente.
+- A opção `server.address=0.0.0.0` instrui a aplicação a escutar em todas as interfaces de rede disponíveis, permitindo que pedidos provenientes do host sejam aceites. Sem esta configuração, o servidor estaria limitado ao endereço de loopback (localhost), impedindo o acesso externo à aplicação.
 
-Apesar desta limitação, a correta execução da aplicação Spring Boot dentro da máquina virtual foi validada do comando curl, confirmando o correto funcionamento do endpoint REST.
+- A propriedade `server.port=8080` define a porta utilizada pela aplicação, garantindo consistência e facilitando o acesso a partir do browser ou de outras ferramentas no host.
 
-![chat](imagens/gradleoutput.png)
+Esta configuração foi essencial para permitir a comunicação entre o host e a aplicação Spring em execução na máquina virtual Multipass, viabilizando a interação com a interface web a partir do ambiente anfitrião.
 
+![chat](imagens/runClient.png)
+
+Após a configuração da aplicação, esta foi iniciada no interior da máquina virtual através do seguinte comando:
+```
+./gradlew bootRun
+```
+De seguida, a partir da máquina host, foi possível aceder à aplicação através de um browser, utilizando o seguinte endpoint:
+```
+http://192.168.1.91:8080/employees
+```
+O acesso bem-sucedido a este endereço confirma que a aplicação Spring se encontra corretamente em execução na máquina virtual Multipass e que a comunicação entre a VM e o host foi estabelecida com sucesso.
+![springapp](imagens/outputhostmultipass.png)
 
 #### Z.3.2 Gradle demo
+Para além da aplicação Spring Boot, foi também testada a aplicação de demonstração em Gradle, correspondente a uma aplicação simples de chat cliente–servidor. Nesta aplicação, o servidor é executado no interior da máquina virtual, enquanto o cliente é executados na máquina host, permitindo validar a comunicação entre ambientes distintos.
 
-Relativamente à aplicação de chat simples, o servidor foi executado dentro da máquina virtual e o cliente foi executado na máquina host.
+O servidor foi iniciado no interior da máquina virtual através do Gradle Wrapper, utilizando o comando:
+```
+./gradlew runServer
+```
+![demo](imagens/runServerMultipassHost.png)
 
-O processo do servidor foi corretamente iniciado e confirmado como estando a escutar na porta esperada dentro da VM. No entanto, ao tentar estabelecer ligação a partir do cliente executado no host, a tentativa resultou numa exceção Connection refused.
+Para permitir a execução do cliente de chat a partir da máquina host, foi necessário realizar uma pequena alteração ao ficheiro `build.gradle` do projeto Gradle basic demo. Esta alteração teve como objetivo adaptar o cliente para estabelecer ligação ao servidor em execução na máquina virtual Multipass, utilizando o respetivo endereço IP e porta.
 
-![chat](imagens/hostgradle.png)
+Foi criada uma nova task Gradle, denominada `runClientMultipass`, conforme apresentado de seguida:
 
-Este comportamento deve-se às limitações de rede do Multipass no Windows Home com backend VirtualBox, que utiliza NAT e não suporta port forwarding, impedindo a comunicação direta via sockets entre o host e a VM.
+![demo](imagens/runClientMultipass.png)
 
-Esta limitação não se verifica na solução baseada em Vagrant, onde o encaminhamento de portas permite a comunicação correta entre o host e a máquina virtual.
+
+Esta task permite lançar o cliente de chat especificando explicitamente o endereço IP da máquina virtual Multipass (192.168.1.91) e a porta do servidor (59001). Desta forma, o cliente executado no host consegue comunicar corretamente com o servidor em execução no interior da VM.
+
+Após esta configuração, o cliente pôde ser executado a partir do host através do comando:
+```
+./gradlew runClientMultipass
+```
+
+
+![demo](imagens/runClientMultipassHost.png)
+
+![demo](imagens/chatHostMultipass.png)
+
+
+A execução bem-sucedida do cliente confirmou a correta comunicação entre o host e a máquina virtual Multipass.
