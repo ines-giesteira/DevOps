@@ -105,14 +105,14 @@ Para clonar o repositório, utilizou-se:
 git clone https://github.com/devops2526-1252002-12519977/devops2526-1252002-1251997.git
 ```
 
-### Interaction with applications
+### Interação com aplicações
 
 
-### Aplicação de Chat
+### Gradle demo
 
 De forma a tornar possível colocar o servidor a correr na vm e o cliente no host (e vice-versa), foi necessário fazer port forwarding. Neste caso, permitimos o mapeamento do porto 59001 no host para o porto 59001 na máquina virtual.
 
-![port_forwarding](imagens/port_forwarding.png)
+![port_forwarding](imagens/vagrant_forward_ports.png)
 
 Após esta configuração, podemos então executar o servidor e o cliente em diferentes máquinas.
 
@@ -124,7 +124,7 @@ Após esta configuração, podemos então executar o servidor e o cliente em dif
 * Contudo, quando corremos o servidor no host, não é possível executar o cliente na vm, visto que esta não possui um graphical user interface (GUI), razão pela qual a janela da aplicação não consegue abrir.
 
 
-### Payroll Aplication
+### Spring app
 
 Tal como para a aplicação anterior, foi necessário mais uma vez configurar port forwarding
 
@@ -768,25 +768,47 @@ Este código realiza as seguintes ações:
 Apenas após a confirmação de que o serviço H2 se encontra ativo, a aplicação Spring Boot é iniciada.
 
 
-### Chaves SSH
-criação chaves ssh
+### Criação chaves SSH
 
-`ssh-keygen -t rsa -b 2048 -f $env:USERPROFILE\.ssh\vagrant_key_ca3part2`
+Apesar de o Vagrant permitir aceder às máquinas virtuais via SSH através de um conjunto de chaves já atribuído à box utilizada, é possível obter maior segurança configurando um novo par de chaves. Contudo, as chaves só podem ser alteradas após o primeiro arranque da máquina (o qual, por omissão, é efetuado com as chaves inseguras). Neste sentido, o nosso objetivo foi configurar o Vagrantfile de forma a que, após o primeiro arranque, estas fossem substituídas pelo novo par.
 
-`ssh-keygen -t ed25519 -f $env:USERPROFILE\.ssh\vagrant_key_ca3part2`
+Começámos por gerar um par de chaves personalizado utilizando o seguinte comando (não foi introduzida palavra-passe):
 
-para verificar chaves existentes
+```
+ssh-keygen -t ed25519 -f $env:USERPROFILE\.ssh\vagrant_key_ca3part2
+```
+![ssh_pub_cp](imagens/ssh_key_final.png)
 
-`ls $env:USERPROFILE\.ssh`
+Para confirmar o sucesso da criação da chave, verificamos se esta tinha sido adicionada ao diretório .ssh, com o comando `ls $env:USERPROFILE\.ssh`. Na lista de chaves, procurámos pela vagrant_key_ca3part2 e vagrant_key_ca3part2.pub.
 
-
-`config.ssh.private_key_path = ["~/.ssh/vagrant_key_ca3part2", "~/.vagrant.d/insecure_private_key"]`
-
-este array permite que o vagrant utilize primeiro a insecure key para dar up e fazer setup da nossa chave
-
-é preciso destruir as vms e voltar a dar vagrant up
+Para cada uma das chaves, pública e privada, foi criada uma variável de ambiente correspondente, de forma a garantir que o mesmo script funcionaria para conjuntos de chaves criados em diferentes máquinas.
 
 
+Após estes passos, o Vagrantfile foi configurado de forma a aceitar o novo par de chaves:
+
+* Dentro da secção de provision do ficheiro, foi incluída a cópia da chame pública para o diretório `.ssh/authorized_keys` da máquina virtual:
+    
+    ![ssh_pub_cp](imagens/copy_public_ssh.png)
+
+  
+* Foram atribuídas as permissões necessárias ao diretório acima mencionado: 
+
+    ![ssh_permissoes](imagens/permissoes_ssh.png)
+
+
+* Foi introduzido um array indicativo do caminho absoluto para a chave privada, utilizando um array para permitir que, no primeiro arranque, fosse utilizada a `insecure_private_key`:
+    
+    ![ssh_priv_path](imagens/path_to_private_ssh.png)
+
+Foi lançada a máquina com `vagrant up` e, finalmente, utilizamos `vagrant reload --provision` para que, a partir desse momento, as chaves fossem permanentemente substituídas pelas novas (para voltar a alterar as chaves SSH, é necessário destruir a máquina e voltar a lançá-la).
+
+Como verificação de que as chaves novas estavam, de facto, a funcionar, utilizamos o seguinte comando no host:
+
+```
+ssh -i C:\Users\rafae\.ssh\vagrant_key_ca3_part2 -p 2200 vagrant@127.0.0.1
+```
+
+Este comando permite, tal como `vagrant ssh`, aceder à máquina virtual. Se for pedida uma palavra-passe no acesso, poderá significar que a configuração das chaves novas não foi bem sucedida. 
 
 # Multipass
 
