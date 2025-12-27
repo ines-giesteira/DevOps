@@ -13,12 +13,12 @@ echo "H2 persistent folder ready."
 # Download H2
 if [ ! -f /ubuntu_data/h2db/h2.jar ]; then
   wget https://repo1.maven.org/maven2/com/h2database/h2/2.2.224/h2-2.2.224.jar \
-       -O /ubuntu_data/h2db/h2.jar
+       -O home/ubuntu/h2db/h2.jar
   echo "H2 database download done"
 fi
 
 # Run H2 in server + web mode
-cd /ubuntu_data/h2db
+cd home/ubuntu/h2db
 
 java -jar h2.jar \
   -tcp \
@@ -27,4 +27,4 @@ java -jar h2.jar \
   -web \
   -webAllowOthers \
   -webPort 8082 \
-  -baseDir /ubuntu_data/h2db
+  -baseDir home/ubuntu/h2db
