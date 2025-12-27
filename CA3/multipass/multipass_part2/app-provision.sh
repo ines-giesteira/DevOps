@@ -28,7 +28,7 @@ java -version
 
 
 REMOTE_REP="https://$GIT_USERNAME:$GIT_TOKEN@github.com/devops2526-1252002-12519977/devops2526-1252002-1251997.git"
-LOCAL_REP="/home/vagrant/devops2526-1252002-1251997"
+LOCAL_REP="/home/ubuntu/devops2526-1252002-1251997"
 SPRING_PATH="$LOCAL_REP/CA2/part2"
 
 
