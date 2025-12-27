@@ -514,7 +514,7 @@ Esta configuração garante que a base de dados H2 é executada como um serviço
 
 A máquina virtual da aplicação é responsável pela execução da aplicação Spring Boot, funcionando como cliente da base de dados H2 a correr em modo servidor na máquina virtual da base de dados.
 
-![configvagrant](imagens/appvagrantfile.png)
+![configvagrant](imagens/appscriptvagrant.png)
 
 
 A máquina virtual da aplicação é configurada no `vagrantfile` com as seguintes definições:
@@ -653,33 +653,33 @@ O provisionamento da máquina virtual responsável pela aplicação é orquestra
 
 O processo de configuração divide-se nas seguintes etapas:
 
-#### 1- Gestão de Dependências e Repositório
+- Gestão de Dependências e Repositório
 
- O script inicia pela atualização dos pacotes do sistema e garante a instalação do Git e do Java (OpenJDK 17). A instalação do Java é um pré-requisito mandatório para a execução do Gradle Wrapper e da própria aplicação Spring Boot.
+  O script inicia pela atualização dos pacotes do sistema e garante a instalação do Git e do Java (OpenJDK 17). A instalação do Java é um pré-requisito mandatório para a execução do Gradle Wrapper e da própria aplicação Spring Boot.
  
- ![appscript](imagens/appscriptdepend.png)
+  ![appscript](imagens/appscriptdepend.png)
 
 
- De seguida, verifica a existência do repositório local. 
+  De seguida, verifica a existência do repositório local. 
  Se a pasta do projeto já existir, o script assume que o ambiente está configurado (evitando erros de git clone duplicado). Se não existir, efetua a clonagem do repositório remoto utilizando as credenciais fornecidas via variáveis de ambiente (GIT_USERNAME, GIT_TOKEN), garantindo a segurança das credenciais que não ficam hardcoded no script.
 
- ![appscript](imagens/cloneappscript.png)
+  ![appscript](imagens/cloneappscript.png)
 
 
-#### 2- Compilação Condicional (Build) 
+- Compilação Condicional (Build) 
 
-Através da variável de ambiente BUILD_SPRING, o script decide se deve executar a tarefa de build do Gradle.
+  Através da variável de ambiente BUILD_SPRING, o script decide se deve executar a tarefa de build do Gradle.
 
-Se BUILD_SPRING="true", o comando ./gradlew build é executado na diretoria do projeto. Caso contrário, esta etapa é ignorada, poupando tempo em reinícios onde o código não foi alterado.
+  Se BUILD_SPRING="true", o comando ./gradlew build é executado na diretoria do projeto. Caso contrário, esta etapa é ignorada, poupando tempo em reinícios onde o código não foi alterado.
 
- ![appscript](imagens/buildappscript.png)
+  ![appscript](imagens/buildappscript.png)
 
-#### 3- Execução da Aplicação (Run) 
+- Execução da Aplicação (Run) 
 
-De forma análoga, a variável RUN_SPRING controla o arranque da aplicação.
+  De forma análoga, a variável RUN_SPRING controla o arranque da aplicação.
 Se ativa, o comando ./gradlew bootRun é invocado para iniciar o servidor Spring Boot.
 
- ![appscript](imagens/runappscript.png)
+  ![appscript](imagens/runappscript.png)
 
 #### Z.3.5 Verificação da Ligação App ↔ Base de Dados
 
