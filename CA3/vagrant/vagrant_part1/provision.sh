@@ -19,8 +19,13 @@ if ! command -v git >/dev/null 2>&1; then
     sudo apt-get install -y git;
 fi
 
+if ! command -v java >/dev/null 2>&1; then
+    sudo apt-get install -y openjdk-17-jdk
+fi
+
 echo "Verifying installation"
 git --version
+java -version
 
 
 echo "Provisioning complete!"
