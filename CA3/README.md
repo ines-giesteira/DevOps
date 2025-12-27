@@ -799,7 +799,7 @@ Este código realiza as seguintes ações:
 Apenas após a confirmação de que o serviço H2 se encontra ativo, a aplicação Spring Boot é iniciada.
 
 
-### Criação chaves SSH
+### Z.6 Criação chaves SSH
 
 Apesar de o Vagrant permitir aceder às máquinas virtuais via SSH através de um conjunto de chaves já atribuído à box utilizada, é possível obter maior segurança configurando um novo par de chaves. Contudo, as chaves só podem ser alteradas após o primeiro arranque da máquina (o qual, por omissão, é efetuado com as chaves inseguras). Neste sentido, o nosso objetivo foi configurar o Vagrantfile de forma a que, após o primeiro arranque, estas fossem substituídas pelo novo par.
 
@@ -1047,3 +1047,13 @@ Após esta configuração, o cliente pôde ser executado a partir do host atrav�
 
 
 A execução bem-sucedida do cliente confirmou a correta comunicação entre o host e a máquina virtual Multipass.
+
+### Automatização do cloning, building e arranque das aplicações
+
+Tendo em conta que o Multipass não dispõe de um ficheiro semelhante ao Vagrantfile que permita automatizar CENAS, optámos por criar um script para a PowerShell, com vista a permitir lançar a máquina virtual, transferir o ficheiro de provision, clonar o repositório e executar aplicações com apenas um comando.
+
+Neste ficheiro, foram também declaradas as variáveis de ambiente necessárias
+
+IMAGENS
+
+### Persistência da base de dados H2
