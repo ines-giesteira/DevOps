@@ -8,8 +8,6 @@ set -e # If an error occurs, the script will automatically fail.
 echo "---- Environment variables received by provision.sh ----"
 echo "BUILD_SPRING = ${BUILD_SPRING}"
 echo "RUN_SPRING = ${RUN_SPRING}"
-echo "BUILD_GRADLE = ${BUILD_GRADLE}"
-echo "RUN_GRADLE = ${RUN_GRADLE}"
 echo "-------------------------------------------------------------"
 
 # Dependencies
@@ -20,14 +18,18 @@ if ! command -v git >/dev/null 2>&1; then
     sudo apt-get install -y git;
 fi
 
+if ! command -v java >/dev/null 2>&1; then
+    sudo apt-get install -y openjdk-17-jdk
+fi
+
 echo "Verifying installation"
 git --version
+java -version
 
 
 REMOTE_REP="https://$GIT_USERNAME:$GIT_TOKEN@github.com/devops2526-1252002-12519977/devops2526-1252002-1251997.git"
 LOCAL_REP="/home/vagrant/devops2526-1252002-1251997"
 SPRING_PATH="$LOCAL_REP/CA2/part2"
-CHAT_PATH="$LOCAL_REP/CA2/part1/gradle_basic_demo"
 
 
 # Clone repository
@@ -72,24 +74,4 @@ if [ "$RUN_SPRING" = "true" ]; then
     echo "Spring Boot application started"
 else
     echo "Skipped Spring run"
-fi
-
-# Build gradle demo
-
-if [ "$BUILD_GRADLE" = "true" ]; then
-    cd "$CHAT_PATH"
-    ./gradlew build
-    echo "Build done"
-else
-    echo "Skipped build"
-fi
-
-# Run gradle demo
-
-if [ "$RUN_GRADLE" = "true" ]; then
-    cd "$CHAT_PATH"
-    ./gradlew runServer 
-    echo "App runned"
-else
-    echo "Skipped app running"
 fi

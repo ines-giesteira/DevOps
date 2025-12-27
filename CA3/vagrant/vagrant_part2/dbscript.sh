@@ -4,10 +4,6 @@ set -e
 # Dependencies
 sudo apt-get update
 
-if ! command -v git >/dev/null 2>&1; then
-    sudo apt-get install -y git
-fi
-
 if ! command -v java >/dev/null 2>&1; then
     sudo apt-get install -y openjdk-17-jre
 fi
