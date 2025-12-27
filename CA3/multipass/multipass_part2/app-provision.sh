@@ -1,11 +1,11 @@
 #!/bin/bash
 
-
 set -e # If an error occurs, the script will automatically fail.
-
 
 # Environment variables state
 echo "---- Environment variables received by provision.sh ----"
+echo "GIT_USERNAME=${GIT_USERNAME}"
+echo "GIT_TOKEN=${#GIT_TOKEN} chars"
 echo "BUILD_SPRING = ${BUILD_SPRING}"
 echo "RUN_SPRING = ${RUN_SPRING}"
 echo "-------------------------------------------------------------"
@@ -45,6 +45,7 @@ fi
 # Spring build
 
 if [ "$BUILD_SPRING" = "true" ]; then
+    echo "Starting Spring build..."
     cd "$SPRING_PATH"
     ./gradlew build
     echo "Build done"
@@ -55,6 +56,7 @@ fi
 # Spring run & mechanism to ensure the app VM waits for the db VM's H2 service
 
 if [ "$RUN_SPRING" = "true" ]; then
+    echo "Starting Spring Boot application..."
     cd "$SPRING_PATH"
 
     time=0

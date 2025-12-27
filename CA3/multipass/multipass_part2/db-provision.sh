@@ -1,30 +1,33 @@
 #!/bin/bash
 set -e
 
-# Dependencies
-sudo apt-get update
-
-
 # H2 persistent directory
 mkdir -p /home/ubuntu/h2db
 chmod ugo+rwx /home/ubuntu/h2db
-echo "H2 persistent folder ready."
+echo "H2 persistent folder ready"
 
 # Download H2
-if [ ! -f /ubuntu_data/h2db/h2.jar ]; then
+if [ ! -f /home/ubuntu/h2db/h2.jar ]; then
   wget https://repo1.maven.org/maven2/com/h2database/h2/2.2.224/h2-2.2.224.jar \
        -O /home/ubuntu/h2db/h2.jar
   echo "H2 database download done"
 fi
 
 # Run H2 in server + web mode
-cd home/ubuntu/h2db
+cd /home/ubuntu/h2db
 
-java -jar h2.jar \
-  -tcp \
-  -tcpAllowOthers \
-  -tcpPort 9092 \
-  -web \
-  -webAllowOthers \
-  -webPort 8082 \
-  -baseDir /home/ubuntu/h2db
+nohup java -jar /home/ubuntu/h2db/h2.jar \
+  -tcp -tcpAllowOthers -tcpPort 9092 \
+  -web -webAllowOthers -webPort 8082 \
+  -baseDir /home/ubuntu/h2db \
+  > /home/ubuntu/h2db/h2.log 2>&1 &
+  echo "Server ready"
+
+#java -jar h2.jar \
+#  -tcp \
+#  -tcpAllowOthers \
+#  -tcpPort 9092 \
+#  -web \
+#  -webAllowOthers \
+#  -webPort 8082 \
+#  -baseDir /home/ubuntu/h2db

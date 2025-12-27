@@ -10,14 +10,12 @@ multipass transfer .\db-provision.sh multipass-db:/home/ubuntu/db-provision.sh
 # Executes the provision files in each machine, declaring the environment variables
 multipass exec multipass-db -- bash /home/ubuntu/db-provision.sh
 
-multipass exec multipass-app -- bash -c @"
-export GIT_USERNAME="$env:GIT_USERNAME"
-export GIT_TOKEN="$env:GIT_TOKEN"
-export BUILD_SPRING="$env:BUILD_SPRING"
-export RUN_SPRING="$env:RUN_SPRING"
-
-bash /home/ubuntu/app-provision.sh
-"@
+multipass exec multipass-app -- env `
+  GIT_USERNAME=$env:GIT_USERNAME `
+  GIT_TOKEN=$env:GIT_TOKEN `
+  BUILD_SPRING=$env:BUILD_SPRING `
+  RUN_SPRING=$env:RUN_SPRING `
+  bash /home/ubuntu/app-provision.sh
 
 
 
