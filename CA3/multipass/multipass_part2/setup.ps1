@@ -1,7 +1,33 @@
-# Launches VMs
-multipass launch 22.04 --name multipass-app --network WiFi
+# 1. Define SSH key paths
+$KeyName = "id_multipass_key"
+$KeyPath = "$PSScriptRoot\$KeyName" 
+$CloudInitPath = "$PSScriptRoot\cloud-init.yaml"
 
-multipass launch 22.04 --name multipass-db --network WiFi
+# 2. Generates SSH keys if they do not exist
+if (-not (Test-Path "$KeyPath")) {
+    Write-Host "Generating SSH keys..."
+    ssh-keygen -t rsa -b 2048 -f $KeyPath -N '""' 
+}
+
+# 3. Reads the public SSH key content
+$PublicKeyContent = Get-Content "$KeyPath.pub" -Raw
+
+# 4. Creates the cloud-init configuration content
+$CloudInitContent = @"
+#cloud-config
+users:
+  - default
+  - name: ubuntu
+    ssh_authorized_keys:
+      - $PublicKeyContent
+"@
+
+# 5. Saves the cloud-init.yaml file
+$CloudInitContent | Out-File -Encoding ASCII $CloudInitPath
+
+# Launches VMs
+multipass launch 22.04 --name multipass-app --cloud-init $CloudInitPath --network "Wi-Fi"
+multipass launch 22.04 --name multipass-db --cloud-init $CloudInitPath --network "Wi-Fi"
 
 # Transfers the provision files to the VMs
 multipass transfer .\app-provision.sh multipass-app:/home/ubuntu/app-provision.sh
