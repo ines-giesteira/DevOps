@@ -42,6 +42,16 @@ else
     echo "Git clone done"
 fi
 
+DB_IP=$1
+
+echo "DB_IP=${DB_IP}"
+
+PROP_FILE="/home/ubuntu/devops2526-1252002-1251997/CA2/part2/app/src/main/resources/application.properties"
+
+sed -i "s|spring.datasource.url=.*|spring.datasource.url=jdbc:h2:tcp://$DB_IP:9092/h2db|g" $PROP_FILE
+sed -i "s/spring.datasource.username=.*/spring.datasource.username=sa/g" $PROP_FILE
+sed -i "s/spring.datasource.password=.*/spring.datasource.password=/g" $PROP_FILE
+
 # Spring build
 
 if [ "$BUILD_SPRING" = "true" ]; then

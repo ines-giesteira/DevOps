@@ -26,8 +26,11 @@ users:
 $CloudInitContent | Out-File -Encoding ASCII $CloudInitPath
 
 # Launches VMs
-multipass launch 22.04 --name multipass-app --cloud-init $CloudInitPath --network "Wi-Fi" --cpus 1 --memory 2G --disk 5G
-multipass launch 22.04 --name multipass-db --cloud-init $CloudInitPath --network "Wi-Fi" --cpus 1 --memory 1G --disk 5G
+multipass launch 22.04 --name multipass-app --cloud-init $CloudInitPath --network "WiFi" --cpus 1 --memory 2G --disk 5G
+multipass launch 22.04 --name multipass-db --cloud-init $CloudInitPath --network "WiFi" --cpus 1 --memory 1G --disk 5G
+
+$db_info = multipass info multipass-db --format csv | ConvertFrom-Csv
+$db_ip = $db_info.IPv4
 
 # Transfers the provision files to the VMs
 multipass transfer .\app-provision.sh multipass-app:/home/ubuntu/app-provision.sh
@@ -41,7 +44,7 @@ multipass exec multipass-app -- env `
   GIT_TOKEN=$env:GIT_TOKEN `
   BUILD_SPRING=$env:BUILD_SPRING `
   RUN_SPRING=$env:RUN_SPRING `
-  bash /home/ubuntu/app-provision.sh
+  bash /home/ubuntu/app-provision.sh $db_ip
 
 
 
