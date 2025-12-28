@@ -24,18 +24,22 @@ fi
 # Run H2 in server + web mode
 cd /home/ubuntu/h2db
 
-#nohup java -jar /home/ubuntu/h2db/h2.jar \
-#  -tcp -tcpAllowOthers -tcpPort 9092 \
-#  -web -webAllowOthers -webPort 8082 \
-#  -baseDir /home/ubuntu/h2db \
-#  > /home/ubuntu/h2db/h2.log 2>&1 &
-#  echo "Server ready"
+nohup java -jar /home/ubuntu/h2db/h2.jar \
+  -tcp -tcpAllowOthers -tcpPort 9092 \
+  -web -webAllowOthers -webPort 8082 \
+  -baseDir /home/ubuntu/h2db \
+  > /home/ubuntu/h2db/h2.log 2>&1 &
 
-java -jar h2.jar \
-  -tcp \
-  -tcpAllowOthers \
-  -tcpPort 9092 \
-  -web \
-  -webAllowOthers \
-  -webPort 8082 \
-  -baseDir /home/ubuntu/h2db
+
+# Waits or process to start and checks if it is running
+H2_PID=$!
+
+sleep 30
+
+if ps -p $H2_PID > /dev/null; then
+    echo "Server ready (PID: $H2_PID)"
+else
+    echo "Server failed to start"
+    exit 1
+fi
+

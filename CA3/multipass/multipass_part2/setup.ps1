@@ -26,8 +26,8 @@ users:
 $CloudInitContent | Out-File -Encoding ASCII $CloudInitPath
 
 # Launches VMs
-multipass launch 22.04 --name multipass-app --cloud-init $CloudInitPath --network "Wi-Fi"
-multipass launch 22.04 --name multipass-db --cloud-init $CloudInitPath --network "Wi-Fi"
+multipass launch 22.04 --name multipass-app --cloud-init $CloudInitPath --network "Wi-Fi" --cpus 1 --memory 2G --disk 5G
+multipass launch 22.04 --name multipass-db --cloud-init $CloudInitPath --network "Wi-Fi" --cpus 1 --memory 1G --disk 5G
 
 # Transfers the provision files to the VMs
 multipass transfer .\app-provision.sh multipass-app:/home/ubuntu/app-provision.sh
