@@ -62,7 +62,7 @@ if [ "$RUN_SPRING" = "true" ]; then
     time=0
     timeOut=60
 
-    until nc -z 192.168.33.11 9092; do
+    until nc -z multipass-db 9092; do
         if [ $time -ge $timeOut ]; then
             echo "H2 Database not available after $timeOut seconds"
             exit 1

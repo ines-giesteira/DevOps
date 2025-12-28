@@ -1,6 +1,14 @@
 #!/bin/bash
 set -e
 
+# Dependencies
+sudo apt-get update
+
+if ! command -v java >/dev/null 2>&1; then
+    sudo apt-get install -y openjdk-17-jdk
+fi
+
+
 # H2 persistent directory
 mkdir -p /home/ubuntu/h2db
 chmod ugo+rwx /home/ubuntu/h2db
@@ -16,18 +24,18 @@ fi
 # Run H2 in server + web mode
 cd /home/ubuntu/h2db
 
-nohup java -jar /home/ubuntu/h2db/h2.jar \
-  -tcp -tcpAllowOthers -tcpPort 9092 \
-  -web -webAllowOthers -webPort 8082 \
-  -baseDir /home/ubuntu/h2db \
-  > /home/ubuntu/h2db/h2.log 2>&1 &
-  echo "Server ready"
+#nohup java -jar /home/ubuntu/h2db/h2.jar \
+#  -tcp -tcpAllowOthers -tcpPort 9092 \
+#  -web -webAllowOthers -webPort 8082 \
+#  -baseDir /home/ubuntu/h2db \
+#  > /home/ubuntu/h2db/h2.log 2>&1 &
+#  echo "Server ready"
 
-#java -jar h2.jar \
-#  -tcp \
-#  -tcpAllowOthers \
-#  -tcpPort 9092 \
-#  -web \
-#  -webAllowOthers \
-#  -webPort 8082 \
-#  -baseDir /home/ubuntu/h2db
+java -jar h2.jar \
+  -tcp \
+  -tcpAllowOthers \
+  -tcpPort 9092 \
+  -web \
+  -webAllowOthers \
+  -webPort 8082 \
+  -baseDir /home/ubuntu/h2db
