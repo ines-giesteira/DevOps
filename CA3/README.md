@@ -988,3 +988,126 @@ Após esta configuração, o cliente pôde ser executado a partir do host atrav�
 
 
 A execução bem-sucedida do cliente confirmou a correta comunicação entre o host e a máquina virtual Multipass.
+
+## Parte 2
+
+### Z.Y Configuração e Acesso SSH
+
+A autenticação SSH é gerida segundo o paradigma de Infrastructure as Code, eliminando configurações manuais pós-arranque. O script setup.ps1 gera localmente um par de chaves RSA de 2048-bits e recorre ao protocolo Cloud-Init para injetar a chave pública diretamente na configuração de inicialização das instâncias. Desta forma, as máquinas multipass-app e multipass-db ficam acessíveis de forma segura imediatamente após o boot.
+
+#### Z.Y.1 Script setup
+O script setup.ps1 garante que a chave é injetada no momento exato em que a máquina é criada.A lógica de execução divide-se em:
+
+#### 1. Definição de Caminhos e Portabilidade
+A primeira etapa do script (setup.ps1) foca-se na definição de variáveis de ambiente para garantir que a automação é robusta e portável.
+
+![SSH](imagens/keypathsSSH.png)
+
+Descrição dos elementos:
+
+```
+$PSScriptRoot: Em vez de utilizarmos caminhos fixos (ex: C:\Users\Ines\...) que quebrariam o script noutros computadores, utilizamos a variável automática $PSScriptRoot. Isto garante que o script sabe sempre o caminho absoluto da pasta onde se encontra, independentemente de onde o projeto for descarregado.
+
+$KeyPath: Constrói o caminho completo para a chave SSH, assegurando que o par de chaves é gerado e lido exatamente na raiz do projeto.
+
+$CloudInitPath: Define onde o ficheiro temporário de configuração da cloud será criado antes de ser injetado nas VMs.
+```
+
+#### 2. Geração Condicional de Chaves SSH (Idempotência)
+
+O script implementa uma verificação lógica para garantir que a execução é segura e repetível sem intervenção manual.
+
+  ![SSH](imagens/geracaoSSH.png)
+
+
+Descrição dos elementos:
+
+```
+Verificação (Test-Path): Antes de agir, o script verifica se o ficheiro da chave já existe. Isto evita que chaves antigas (e configuradas nas VMs) sejam acidentalmente sobrepostas se correr o script uma segunda vez.
+
+Algoritmo Standard: Utiliza-se o algoritmo RSA com 2048 bits (-t rsa -b 2048), que é o padrão de compatibilidade e segurança para este tipo de ambiente.
+
+(-N '""'): Define uma passphrase vazia. Sem isto, o comando ssh-keygen seria interativo e pausaria a execução do script à espera que o utilizador digitasse uma password.
+```
+
+#### 3. Leitura da Chave Pública
+
+Uma vez garantida a existência do par de chaves, o script precisa de obter o conteúdo da chave pública para a poder injetar na configuração das máquinas.
+
+![SSH](imagens/SSHcontent.png)
+
+Descrição dos elementos:
+
+```
+Acesso ao Ficheiro .pub: O script lê o ficheiro que tem a extensão .pub (a chave pública), que é a única parte do par que pode e deve ser partilhada com o servidor.
+
+Parâmetro -Raw: Esta flag é essencial. Por defeito, o comando Get-Content do PowerShell lê um ficheiro como um array (lista) de linhas. Ao usar -Raw, forçamos a leitura do ficheiro inteiro como uma única String. Isto é crucial para garantir que a chave é formatada corretamente quando for inserida no ficheiro YAML no passo seguinte, evitando erros de sintaxe no Cloud-Init.
+```
+#### 4. Construção Dinâmica da Configuração Cloud-Init
+Com a chave pública lida para a memória, o script constrói o conteúdo do ficheiro de configuração necessário para o aprovisionamento da máquina.
+
+![SSH](imagens/cloudinitSSH.png)
+
+Descrição dos elementos:
+```
+Estrutura YAML: O script define uma variável $CloudInitContent utilizando uma Here-String (@" ... "@) do PowerShell. Isto permite criar um bloco de texto multilinhas formatado como YAML, que é a linguagem que o Cloud-Init compreende.
+
+Injeção de Variável: O ponto crucial deste passo é a linha - $PublicKeyContent. Aqui, o PowerShell substitui automaticamente a variável pelo conteúdo real da chave pública definida anteriormente.
+
+Configuração de Utilizador: A diretiva users instrui o Cloud-Init a configurar o utilizador ubuntu e a adicionar a nossa chave à lista de chaves autorizadas (ssh_authorized_keys).
+```
+
+
+#### 5. Criação do Ficheiro de Configuração (Persistência)
+Por fim, o conteúdo gerado em memória é gravado num ficheiro físico no disco, pronto a ser consumido pelo Multipass.
+
+![SSH](imagens/yamlfileSSH.png)
+
+Descrição dos elementos:
+```
+Out-File: escreve a string YAML criada anteriormente no caminho definido em $CloudInitPath.
+
+-Encoding ASCII: Por defeito, o PowerShell pode criar ficheiros em UTF-16, um formato que o interpretador de Cloud-Init dentro do Linux muitas vezes não consegue ler corretamente, causando falha no arranque. Ao forçar a codificação ASCII, garantimos compatibilidade total com o sistema operativo da máquina virtual (Ubuntu).
+```
+
+#### 6. Injeção de Configuração no Arranque (Provisionamento)
+O elemento crucial no comando de lançamento das máquinas é o argumento --cloud-init.
+
+![SSH](imagens/launchSSH.png)
+
+Descrição dos elementos:
+```
+Aplicação da Configuração: Este parâmetro instrui o Multipass a ler o ficheiro YAML gerado anteriormente (cloud-init.yaml) e a aplicar as suas instruções durante o primeiro processo de boot da máquina.
+
+Autorização SSH: É através deste mecanismo que a chave pública (que estava no ficheiro YAML) é efetivamente transferida para dentro da VM e adicionada à lista de chaves autorizadas (authorized_keys). 
+```
+
+#### Z.X Acesso por SSH
+
+Após o provisionamento automático, as instâncias multipass-app e multipass-db encontram-se configuradas para aceitar conexões seguras. O acesso remoto é realizado estritamente via Public Key Authentication, utilizando o par de chaves RSA gerado durante a fase de setup.~
+
+Dado que as máquinas virtuais são iniciadas em modo Bridged (ligação direta à rede Wi-Fi do anfitrião), os endereços IP são atribuídos dinamicamente pelo servidor DHCP da rede local.
+
+Para identificar os endereços IPv4 atribuídos a cada instância, deve-se consultar a tabela de execução do Multipass:
+
+```
+multipass list
+```
+
+![SSH](imagens/list_ssh.png)
+
+A ligação SSH é efetuada utilizando o cliente OpenSSH nativo, referenciando explicitamente a chave privada local para a autenticação. O utilizador por defeito nas instâncias Multipass é ubuntu.
+
+O comando segue a seguinte sintaxe padrão:
+```
+ssh -i .\id_multipass_key ubuntu@<IP_DA_MAQUINA>
+```
+
+![SSH](imagens/SSH_APP.png)
+
+![SSH](imagens/SSH_DB.png)
+
+
+
+## Autoavaliação
+Consideramos que ambos os membros da equipa contribuiram de forma semelhante e equilibrada para o presente projeto. Assim sendo, a autoavaliação para cada membro corresponde a 50%, refletindo a divisão justa do trabalho e o igual empenho ao longo do seu decurso
