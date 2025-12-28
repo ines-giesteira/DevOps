@@ -5,6 +5,8 @@
 
 # Vagrant
 
+Este trabalho prático (CA3) tem como objetivo consolidar os conhecimentos sobre virtualização através da implementação de ambientes de desenvolvimento automatizados para as aplicações desenvolvidas anteriormente (CA2).
+
 ## Introdução ao Vagrant 
 
 O Vagrant é uma ferramenta amplamente utilizada na área de DevOps para a criação e gestão de ambientes de desenvolvimento virtualizados de forma simples, reprodutível e automatizada. Através do uso de máquinas virtuais e de ficheiros de configuração declarativos, o Vagrant permite garantir que todos os membros de uma equipa trabalham em ambientes consistentes, reduzindo problemas relacionados com diferenças de configuração entre sistemas.
@@ -74,8 +76,34 @@ Neste projeto, esta funcionalidade foi essencial para assegurar a persistência 
 
 O Vagrant permite configurar redes virtuais e encaminhamento de portas, possibilitando o acesso a serviços que estão a correr dentro da VM a partir do sistema anfitrião. Esta funcionalidade é essencial para testar aplicações web e serviços distribuídos em ambiente local.
 
+### Ambientes Multi-Máquina (Multi-Machine)
+
+O Vagrant permite definir e controlar múltiplas máquinas virtuais a partir de um único Vagrantfile. Esta funcionalidade é fundamental para simular arquiteturas de sistemas distribuídos ou redes complexas (como uma arquitetura cliente-servidor ou microsserviços) num ambiente de desenvolvimento local. No contexto deste trabalho, este conceito é aplicado para separar a aplicação (App) da base de dados (DB), permitindo gerir o ciclo de vida e a configuração de rede de ambos os serviços de forma orquestrada, mas isolada.
+
+### Acesso SSH e Segurança
+
+Por omissão, o Vagrant utiliza um par de chaves SSH "inseguro" (conhecido publicamente) para facilitar o acesso imediato à máquina virtual em ambientes de desenvolvimento rápidos. No entanto, para cenários que exigem maior segurança ou que simulam ambientes de produção, o Vagrant permite a configuração de chaves SSH personalizadas. A gestão correta destas chaves é crucial para garantir que apenas utilizadores autorizados conseguem aceder às máquinas, sendo um requisito essencial na configuração segura de infraestruturas virtuais.
+
+### Infrastructure as Code (IaC)
+
+Embora o Vagrant seja uma ferramenta de virtualização, ele implementa o paradigma de Infrastructure as Code. Isto significa que toda a infraestrutura (rede, memória, CPU, software instalado) é descrita em código (no Vagrantfile e scripts de provisionamento) em vez de ser configurada manualmente. Isto garante que o ambiente é:
+
+- Versionável: O histórico de alterações da infraestrutura fica registado no Git;
+
+- Auditável: É possível saber exatamente como o servidor está configurado lendo o código;
+
+- Reprodutível: Qualquer membro da equipa pode recriar o ambiente exato com um simples comando (vagrant up).
+
 
 ## Parte 1
+
+A primeira fase foca-se na criação de uma máquina virtual (VM) isolada para executar os projetos Gradle basic demo e Building REST services with Spring. Os principais objetivos desta etapa incluem:
+
+- Automação: Criação de scripts de provisionamento para instalar dependências (Git, JDK, etc.) e clonar o repositório automaticamente.
+
+- Persistência de Dados: Configuração da base de dados H2 para garantir que os dados persistem entre reinícios da VM, utilizando pastas sincronizadas entre o host e a VM.
+
+- Interação Host-Guest: Execução do servidor na VM e interação através de clientes (browser ou consola) na máquina anfitriã
 
 ### Criação da máquina virtual utilizando Vagrant
 
