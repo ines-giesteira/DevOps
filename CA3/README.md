@@ -5,6 +5,8 @@
 
 # Vagrant
 
+Este trabalho prático (CA3) tem como objetivo consolidar os conhecimentos sobre virtualização através da implementação de ambientes de desenvolvimento automatizados para as aplicações desenvolvidas anteriormente (CA2).
+
 ## Introdução ao Vagrant 
 
 O Vagrant é uma ferramenta amplamente utilizada na área de DevOps para a criação e gestão de ambientes de desenvolvimento virtualizados de forma simples, reprodutível e automatizada. Através do uso de máquinas virtuais e de ficheiros de configuração declarativos, o Vagrant permite garantir que todos os membros de uma equipa trabalham em ambientes consistentes, reduzindo problemas relacionados com diferenças de configuração entre sistemas.
@@ -74,8 +76,34 @@ Neste projeto, esta funcionalidade foi essencial para assegurar a persistência 
 
 O Vagrant permite configurar redes virtuais e encaminhamento de portas, possibilitando o acesso a serviços que estão a correr dentro da VM a partir do sistema anfitrião. Esta funcionalidade é essencial para testar aplicações web e serviços distribuídos em ambiente local.
 
+### Ambientes Multi-Máquina (Multi-Machine)
+
+O Vagrant permite definir e controlar múltiplas máquinas virtuais a partir de um único Vagrantfile. Esta funcionalidade é fundamental para simular arquiteturas de sistemas distribuídos ou redes complexas (como uma arquitetura cliente-servidor ou microsserviços) num ambiente de desenvolvimento local. No contexto deste trabalho, este conceito é aplicado para separar a aplicação (App) da base de dados (DB), permitindo gerir o ciclo de vida e a configuração de rede de ambos os serviços de forma orquestrada, mas isolada.
+
+### Acesso SSH e Segurança
+
+Por omissão, o Vagrant utiliza um par de chaves SSH "inseguro" (conhecido publicamente) para facilitar o acesso imediato à máquina virtual em ambientes de desenvolvimento rápidos. No entanto, para cenários que exigem maior segurança ou que simulam ambientes de produção, o Vagrant permite a configuração de chaves SSH personalizadas. A gestão correta destas chaves é crucial para garantir que apenas utilizadores autorizados conseguem aceder às máquinas, sendo um requisito essencial na configuração segura de infraestruturas virtuais.
+
+### Infrastructure as Code (IaC)
+
+Embora o Vagrant seja uma ferramenta de virtualização, ele implementa o paradigma de Infrastructure as Code. Isto significa que toda a infraestrutura (rede, memória, CPU, software instalado) é descrita em código (no Vagrantfile e scripts de provisionamento) em vez de ser configurada manualmente. Isto garante que o ambiente é:
+
+- Versionável: O histórico de alterações da infraestrutura fica registado no Git;
+
+- Auditável: É possível saber exatamente como o servidor está configurado lendo o código;
+
+- Reprodutível: Qualquer membro da equipa pode recriar o ambiente exato com um simples comando (vagrant up).
+
 
 ## Parte 1
+
+A primeira fase foca-se na criação de uma máquina virtual (VM) isolada para executar os projetos Gradle basic demo e Building REST services with Spring. Os principais objetivos desta etapa incluem:
+
+- Automação: Criação de scripts de provisionamento para instalar dependências (Git, JDK, etc.) e clonar o repositório automaticamente.
+
+- Persistência de Dados: Configuração da base de dados H2 para garantir que os dados persistem entre reinícios da VM, utilizando pastas sincronizadas entre o host e a VM.
+
+- Interação Host-Guest: Execução do servidor na VM e interação através de clientes (browser ou consola) na máquina anfitriã
 
 ### Criação da máquina virtual utilizando Vagrant
 
@@ -105,39 +133,22 @@ Para clonar o repositório, utilizou-se:
 git clone https://github.com/devops2526-1252002-12519977/devops2526-1252002-1251997.git
 ```
 
-### Interação com aplicações
+### Interaction with applications
+
+### CA2 - part1
+
+verificar se de facto é necessário colocar ip estático
 
 
-### Gradle demo
+fiz port forwarding 59001 para 59001, corri o server na vm e o client no host
 
-De forma a tornar possível colocar o servidor a correr na vm e o cliente no host (e vice-versa), foi necessário fazer port forwarding. Neste caso, permitimos o mapeamento do porto 59001 no host para o porto 59001 na máquina virtual.
+quando corremos o server na vm e o client no host, tudo ok
+quando corremos o server no host e o client na vm, não funciona porque a vm não possui um graphical user interface (GUI)
 
-![port_forwarding](imagens/vagrant_forward_ports.png)
+temos de criar variável de ambiente para host do ip para correr em todas as maquinas??
 
-Após esta configuração, podemos então executar o servidor e o cliente em diferentes máquinas.
-
-* Quando corremos o servidor na vm e o cliente no host, funciona tudo como esperado
-
-  ![server_chat](imagens/.png)
-
-
-* Contudo, quando corremos o servidor no host, não é possível executar o cliente na vm, visto que esta não possui um graphical user interface (GUI), razão pela qual a janela da aplicação não consegue abrir.
-
-
-### Spring app
-
-Tal como para a aplicação anterior, foi necessário mais uma vez configurar port forwarding
-
-* Quando executamos o bootRun na vm e acedemos a http://localhost:8080/employees no host
-
-  ![employees](imagens/.png)
-
-8080 para 8080, corri o bootRun na vm e abri o http://localhost:8080/employees no host
-
-
-
-
-
+### CA2 - part2
+fiz port forwarding 8080 para 8080, corri o bootRun na vm e abri o http://localhost:8080/employees no host
 
 ### X. Automatização do cloning, building e arranque das aplicações
 
@@ -366,7 +377,7 @@ O cliente é executado no sistema anfitrião através da task runClient, ligando
 
 ![Gradle](imagens/chatVagrant.png)
 
-### Persistência da base de dados H2
+### Y Persistência da base de dados H2
 
 Tem como o objetivo de garantir que a base de dados H2 mantém os dados mesmo após reinícios da máquina virtual, utilizando armazenamento em disco num diretório sincronizado entre o host e a VM.
 
@@ -531,7 +542,7 @@ Esta configuração garante que a base de dados H2 é executada como um serviço
 
 A máquina virtual da aplicação é responsável pela execução da aplicação Spring Boot, funcionando como cliente da base de dados H2 a correr em modo servidor na máquina virtual da base de dados.
 
-![configvagrant](imagens/appvagrantfile.png)
+![configvagrant](imagens/appscriptvagrant.png)
 
 
 A máquina virtual da aplicação é configurada no `vagrantfile` com as seguintes definições:
@@ -670,33 +681,33 @@ O provisionamento da máquina virtual responsável pela aplicação é orquestra
 
 O processo de configuração divide-se nas seguintes etapas:
 
-#### 1- Gestão de Dependências e Repositório
+- Gestão de Dependências e Repositório
 
- O script inicia pela atualização dos pacotes do sistema e garante a instalação do Git e do Java (OpenJDK 17). A instalação do Java é um pré-requisito mandatório para a execução do Gradle Wrapper e da própria aplicação Spring Boot.
+  O script inicia pela atualização dos pacotes do sistema e garante a instalação do Git e do Java (OpenJDK 17). A instalação do Java é um pré-requisito mandatório para a execução do Gradle Wrapper e da própria aplicação Spring Boot.
  
- ![appscript](imagens/appscriptdepend.png)
+  ![appscript](imagens/appscriptdepend.png)
 
 
- De seguida, verifica a existência do repositório local. 
+  De seguida, verifica a existência do repositório local. 
  Se a pasta do projeto já existir, o script assume que o ambiente está configurado (evitando erros de git clone duplicado). Se não existir, efetua a clonagem do repositório remoto utilizando as credenciais fornecidas via variáveis de ambiente (GIT_USERNAME, GIT_TOKEN), garantindo a segurança das credenciais que não ficam hardcoded no script.
 
- ![appscript](imagens/cloneappscript.png)
+  ![appscript](imagens/cloneappscript.png)
 
 
-#### 2- Compilação Condicional (Build) 
+- Compilação Condicional (Build) 
 
-Através da variável de ambiente BUILD_SPRING, o script decide se deve executar a tarefa de build do Gradle.
+  Através da variável de ambiente BUILD_SPRING, o script decide se deve executar a tarefa de build do Gradle.
 
-Se BUILD_SPRING="true", o comando ./gradlew build é executado na diretoria do projeto. Caso contrário, esta etapa é ignorada, poupando tempo em reinícios onde o código não foi alterado.
+  Se BUILD_SPRING="true", o comando ./gradlew build é executado na diretoria do projeto. Caso contrário, esta etapa é ignorada, poupando tempo em reinícios onde o código não foi alterado.
 
- ![appscript](imagens/buildappscript.png)
+  ![appscript](imagens/buildappscript.png)
 
-#### 3- Execução da Aplicação (Run) 
+- Execução da Aplicação (Run) 
 
-De forma análoga, a variável RUN_SPRING controla o arranque da aplicação.
+  De forma análoga, a variável RUN_SPRING controla o arranque da aplicação.
 Se ativa, o comando ./gradlew bootRun é invocado para iniciar o servidor Spring Boot.
 
- ![appscript](imagens/runappscript.png)
+  ![appscript](imagens/runappscript.png)
 
 #### Z.3.5 Verificação da Ligação App ↔ Base de Dados
 
@@ -798,48 +809,6 @@ Este código realiza as seguintes ações:
 
 Apenas após a confirmação de que o serviço H2 se encontra ativo, a aplicação Spring Boot é iniciada.
 
-
-### Z.6 Criação chaves SSH
-
-Apesar de o Vagrant permitir aceder às máquinas virtuais via SSH através de um conjunto de chaves já atribuído à box utilizada, é possível obter maior segurança configurando um novo par de chaves. Contudo, as chaves só podem ser alteradas após o primeiro arranque da máquina (o qual, por omissão, é efetuado com as chaves inseguras). Neste sentido, o nosso objetivo foi configurar o Vagrantfile de forma a que, após o primeiro arranque, estas fossem substituídas pelo novo par.
-
-Começámos por gerar um par de chaves personalizado utilizando o seguinte comando (não foi introduzida palavra-passe):
-
-```
-ssh-keygen -t ed25519 -f $env:USERPROFILE\.ssh\vagrant_key_ca3part2
-```
-![ssh_pub_cp](imagens/ssh_key_final.png)
-
-Para confirmar o sucesso da criação da chave, verificamos se esta tinha sido adicionada ao diretório .ssh, com o comando `ls $env:USERPROFILE\.ssh`. Na lista de chaves, procurámos pela vagrant_key_ca3part2 e vagrant_key_ca3part2.pub.
-
-Para cada uma das chaves, pública e privada, foi criada uma variável de ambiente correspondente, de forma a garantir que o mesmo script funcionaria para conjuntos de chaves criados em diferentes máquinas.
-
-
-Após estes passos, o Vagrantfile foi configurado de forma a aceitar o novo par de chaves:
-
-* Dentro da secção de provision do ficheiro, foi incluída a cópia da chame pública para o diretório `.ssh/authorized_keys` da máquina virtual:
-    
-    ![ssh_pub_cp](imagens/copy_public_ssh.png)
-
-  
-* Foram atribuídas as permissões necessárias ao diretório acima mencionado: 
-
-    ![ssh_permissoes](imagens/permissoes_ssh.png)
-
-
-* Foi introduzido um array indicativo do caminho absoluto para a chave privada, utilizando um array para permitir que, no primeiro arranque, fosse utilizada a `insecure_private_key`:
-    
-    ![ssh_priv_path](imagens/path_to_private_ssh.png)
-
-Foi lançada a máquina com `vagrant up` e, finalmente, utilizamos `vagrant reload --provision` para que, a partir desse momento, as chaves fossem permanentemente substituídas pelas novas (para voltar a alterar as chaves SSH, é necessário destruir a máquina e voltar a lançá-la).
-
-Como verificação de que as chaves novas estavam, de facto, a funcionar, utilizamos o seguinte comando no host:
-
-```
-ssh -i C:\Users\rafae\.ssh\vagrant_key_ca3_part2 -p 2200 vagrant@127.0.0.1
-```
-
-Este comando permite, tal como `vagrant ssh`, aceder à máquina virtual. Se for pedida uma palavra-passe no acesso, poderá significar que a configuração das chaves novas não foi bem sucedida. 
 
 # Multipass
 
@@ -1048,12 +1017,125 @@ Após esta configuração, o cliente pôde ser executado a partir do host atrav�
 
 A execução bem-sucedida do cliente confirmou a correta comunicação entre o host e a máquina virtual Multipass.
 
-### Automatização do cloning, building e arranque das aplicações
+## Parte 2
 
-Tendo em conta que o Multipass não dispõe de um ficheiro semelhante ao Vagrantfile que permita automatizar CENAS, optámos por criar um script para a PowerShell, com vista a permitir lançar a máquina virtual, transferir o ficheiro de provision, clonar o repositório e executar aplicações com apenas um comando.
+### Z.Y Configuração e Acesso SSH
 
-Neste ficheiro, foram também declaradas as variáveis de ambiente necessárias
+A autenticação SSH é gerida segundo o paradigma de Infrastructure as Code, eliminando configurações manuais pós-arranque. O script setup.ps1 gera localmente um par de chaves RSA de 2048-bits e recorre ao protocolo Cloud-Init para injetar a chave pública diretamente na configuração de inicialização das instâncias. Desta forma, as máquinas multipass-app e multipass-db ficam acessíveis de forma segura imediatamente após o boot.
 
-IMAGENS
+#### Z.Y.1 Script setup
+O script setup.ps1 garante que a chave é injetada no momento exato em que a máquina é criada.A lógica de execução divide-se em:
 
-### Persistência da base de dados H2
+#### 1. Definição de Caminhos e Portabilidade
+A primeira etapa do script (setup.ps1) foca-se na definição de variáveis de ambiente para garantir que a automação é robusta e portável.
+
+![SSH](imagens/keypathsSSH.png)
+
+Descrição dos elementos:
+
+```
+$PSScriptRoot: Em vez de utilizarmos caminhos fixos (ex: C:\Users\Ines\...) que quebrariam o script noutros computadores, utilizamos a variável automática $PSScriptRoot. Isto garante que o script sabe sempre o caminho absoluto da pasta onde se encontra, independentemente de onde o projeto for descarregado.
+
+$KeyPath: Constrói o caminho completo para a chave SSH, assegurando que o par de chaves é gerado e lido exatamente na raiz do projeto.
+
+$CloudInitPath: Define onde o ficheiro temporário de configuração da cloud será criado antes de ser injetado nas VMs.
+```
+
+#### 2. Geração Condicional de Chaves SSH (Idempotência)
+
+O script implementa uma verificação lógica para garantir que a execução é segura e repetível sem intervenção manual.
+
+  ![SSH](imagens/geracaoSSH.png)
+
+
+Descrição dos elementos:
+
+```
+Verificação (Test-Path): Antes de agir, o script verifica se o ficheiro da chave já existe. Isto evita que chaves antigas (e configuradas nas VMs) sejam acidentalmente sobrepostas se correr o script uma segunda vez.
+
+Algoritmo Standard: Utiliza-se o algoritmo RSA com 2048 bits (-t rsa -b 2048), que é o padrão de compatibilidade e segurança para este tipo de ambiente.
+
+(-N '""'): Define uma passphrase vazia. Sem isto, o comando ssh-keygen seria interativo e pausaria a execução do script à espera que o utilizador digitasse uma password.
+```
+
+#### 3. Leitura da Chave Pública
+
+Uma vez garantida a existência do par de chaves, o script precisa de obter o conteúdo da chave pública para a poder injetar na configuração das máquinas.
+
+![SSH](imagens/SSHcontent.png)
+
+Descrição dos elementos:
+
+```
+Acesso ao Ficheiro .pub: O script lê o ficheiro que tem a extensão .pub (a chave pública), que é a única parte do par que pode e deve ser partilhada com o servidor.
+
+Parâmetro -Raw: Esta flag é essencial. Por defeito, o comando Get-Content do PowerShell lê um ficheiro como um array (lista) de linhas. Ao usar -Raw, forçamos a leitura do ficheiro inteiro como uma única String. Isto é crucial para garantir que a chave é formatada corretamente quando for inserida no ficheiro YAML no passo seguinte, evitando erros de sintaxe no Cloud-Init.
+```
+#### 4. Construção Dinâmica da Configuração Cloud-Init
+Com a chave pública lida para a memória, o script constrói o conteúdo do ficheiro de configuração necessário para o aprovisionamento da máquina.
+
+![SSH](imagens/cloudinitSSH.png)
+
+Descrição dos elementos:
+```
+Estrutura YAML: O script define uma variável $CloudInitContent utilizando uma Here-String (@" ... "@) do PowerShell. Isto permite criar um bloco de texto multilinhas formatado como YAML, que é a linguagem que o Cloud-Init compreende.
+
+Injeção de Variável: O ponto crucial deste passo é a linha - $PublicKeyContent. Aqui, o PowerShell substitui automaticamente a variável pelo conteúdo real da chave pública definida anteriormente.
+
+Configuração de Utilizador: A diretiva users instrui o Cloud-Init a configurar o utilizador ubuntu e a adicionar a nossa chave à lista de chaves autorizadas (ssh_authorized_keys).
+```
+
+
+#### 5. Criação do Ficheiro de Configuração (Persistência)
+Por fim, o conteúdo gerado em memória é gravado num ficheiro físico no disco, pronto a ser consumido pelo Multipass.
+
+![SSH](imagens/yamlfileSSH.png)
+
+Descrição dos elementos:
+```
+Out-File: escreve a string YAML criada anteriormente no caminho definido em $CloudInitPath.
+
+-Encoding ASCII: Por defeito, o PowerShell pode criar ficheiros em UTF-16, um formato que o interpretador de Cloud-Init dentro do Linux muitas vezes não consegue ler corretamente, causando falha no arranque. Ao forçar a codificação ASCII, garantimos compatibilidade total com o sistema operativo da máquina virtual (Ubuntu).
+```
+
+#### 6. Injeção de Configuração no Arranque (Provisionamento)
+O elemento crucial no comando de lançamento das máquinas é o argumento --cloud-init.
+
+![SSH](imagens/launchSSH.png)
+
+Descrição dos elementos:
+```
+Aplicação da Configuração: Este parâmetro instrui o Multipass a ler o ficheiro YAML gerado anteriormente (cloud-init.yaml) e a aplicar as suas instruções durante o primeiro processo de boot da máquina.
+
+Autorização SSH: É através deste mecanismo que a chave pública (que estava no ficheiro YAML) é efetivamente transferida para dentro da VM e adicionada à lista de chaves autorizadas (authorized_keys). 
+```
+
+#### Z.X Acesso por SSH
+
+Após o provisionamento automático, as instâncias multipass-app e multipass-db encontram-se configuradas para aceitar conexões seguras. O acesso remoto é realizado estritamente via Public Key Authentication, utilizando o par de chaves RSA gerado durante a fase de setup.~
+
+Dado que as máquinas virtuais são iniciadas em modo Bridged (ligação direta à rede Wi-Fi do anfitrião), os endereços IP são atribuídos dinamicamente pelo servidor DHCP da rede local.
+
+Para identificar os endereços IPv4 atribuídos a cada instância, deve-se consultar a tabela de execução do Multipass:
+
+```
+multipass list
+```
+
+![SSH](imagens/list_ssh.png)
+
+A ligação SSH é efetuada utilizando o cliente OpenSSH nativo, referenciando explicitamente a chave privada local para a autenticação. O utilizador por defeito nas instâncias Multipass é ubuntu.
+
+O comando segue a seguinte sintaxe padrão:
+```
+ssh -i .\id_multipass_key ubuntu@<IP_DA_MAQUINA>
+```
+
+![SSH](imagens/SSH_APP.png)
+
+![SSH](imagens/SSH_DB.png)
+
+
+
+## Autoavaliação
+Consideramos que ambos os membros da equipa contribuiram de forma semelhante e equilibrada para o presente projeto. Assim sendo, a autoavaliação para cada membro corresponde a 50%, refletindo a divisão justa do trabalho e o igual empenho ao longo do seu decurso
