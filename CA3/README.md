@@ -1,7 +1,12 @@
 # CA3
 
 ## Índice
-[Parte1](#parte-1)
+
+[1. Vagrant](#1-vagrant)
+
+  [Parte1](#parte-1)
+
+
 
 # Vagrant
 
@@ -95,7 +100,7 @@ Embora o Vagrant seja uma ferramenta de virtualização, ele implementa o paradi
 - Reprodutível: Qualquer membro da equipa pode recriar o ambiente exato com um simples comando (vagrant up).
 
 
-## Parte 1
+## 2. Parte 1
 
 A primeira fase foca-se na criação de uma máquina virtual (VM) isolada para executar os projetos Gradle basic demo e Building REST services with Spring. Os principais objetivos desta etapa incluem:
 
@@ -105,7 +110,7 @@ A primeira fase foca-se na criação de uma máquina virtual (VM) isolada para e
 
 - Interação Host-Guest: Execução do servidor na VM e interação através de clientes (browser ou consola) na máquina anfitriã
 
-### Criação da máquina virtual utilizando Vagrant
+### 2.1 Criação da máquina virtual utilizando Vagrant
 
 A partir da linha de comandos da PowerShell, foi criado um diretório vazio (`mkdir vagrant_part1`) e, nesse mesmo diretório foi utilizado o comando `vagrant init`. Este comando permitiu a criação do ficheiro `vagrantfile`.
 
@@ -810,7 +815,89 @@ Este código realiza as seguintes ações:
 Apenas após a confirmação de que o serviço H2 se encontra ativo, a aplicação Spring Boot é iniciada.
 
 
+# Alternativa
+
+| Funcionalidade / Ferramenta | Vagrant | Multipass | Lume |
+|----------------------------|---------|-----------|------|
+| Objectivo principal | Definição de ambientes de desenvolvimento reprodutíveis | Criação e gestão de máquinas virtuais Linux leves | Gestão de máquinas virtuais leves para desenvolvimento e testes |
+| Sistemas operativos suportados | Windows, macOS, Linux | Windows, macOS, Linux | Windows, macOS, Linux |
+| Sistemas operativos disponíveis | Linux, BSD, Windows | Linux | Linux |
+| Hipervisores subjacentes | VirtualBox, VMware, Hyper-V, Parallels | Hyper-V, QEMU | Dependente do anfitrião (ex.: VirtualBox, Hyper-V) |
+| Método de configuração | Ficheiro declarativo `Vagrantfile` (DSL em Ruby) | Interface de linha de comandos e YAML opcional | Configuração baseada em YAML |
+| Mecanismos de provisionamento | Shell, Ansible, Chef, Puppet | Cloud-init | Cloud-init e scripts de shell |
+| Suporte a ambientes multi-VM | Extenso | Limitado | Limitado |
+| Capacidades de rede | Configuração avançada (encaminhamento de portas, redes privadas) | Configuração básica | Configuração básica |
+| Partilha de ficheiros | Pastas sincronizadas | Montagens automáticas | Montagens configuráveis |
+| Adequação a Infra-estrutura como Código (IaC) | Elevada | Reduzida | Reduzida a moderada |
+| Acesso por SSH | Integrado | Integrado | Integrado |
+| Curva de aprendizagem | Relativamente elevada | Reduzida | Reduzida a moderada |
+| Limitações principais | Complexidade excessiva para cenários simples | Pouco adequado a ambientes multi-nó complexos | Limitado para ambientes de grande escala |
+
+
 # Multipass
+
+## Introdução ao Multipass
+
+O Multipass é uma ferramenta desenvolvida para simplificar a criação e gestão de máquinas virtuais Linux de forma rápida e leve. Permite aos utilizadores arrancar instâncias Linux em sistemas Windows, macOS ou Linux sem necessidade de configurar manualmente hipervisores complexos, sendo especialmente útil para desenvolvimento, testes e ambientes de aprendizagem.
+
+Neste trabalho, o Multipass é utilizado para automatizar a criação de um ambiente de desenvolvimento baseado em Linux, recorrendo a instâncias Ubuntu. As máquinas virtuais são geridas diretamente a partir da linha de comandos, permitindo criar, iniciar, suspender, parar e eliminar instâncias de forma simples. Cada instância é configurada com recursos específicos de CPU, memória e armazenamento, adequados às necessidades do projeto.
+
+O provisionamento é realizado através de Cloud-init ou scripts shell, permitindo instalar dependências, configurar serviços e executar aplicações automaticamente. Variáveis de ambiente podem ser passadas para controlar dinamicamente o comportamento do provisionamento, garantindo flexibilidade e reutilização dos scripts.
+
+Desta forma, o Multipass simplifica a criação de ambientes Linux consistentes, contribuindo para a eficiência e reprodutibilidade do desenvolvimento de aplicações, sem exigir conhecimentos avançados de virtualização.
+
+## Conceitos fundamentais do Multipass
+
+Para uma utilização eficaz do Multipass, é importante compreender alguns conceitos fundamentais que influenciam diretamente a criação e gestão das instâncias virtuais.
+
+### Instâncias
+
+No Multipass, cada máquina virtual é designada por instância. Cada instância corresponde a uma VM Linux independente, com recursos alocados de CPU, memória e disco. As instâncias são geridas a partir da linha de comandos com operações como launch, stop, restart, delete e list.
+
+### Imagens base (Images)
+
+As instâncias são criadas a partir de imagens base, normalmente versões oficiais do Ubuntu. Estas imagens contêm um sistema operativo pré-configurado, servindo como ponto de partida para a VM. A utilização de imagens oficiais garante compatibilidade, segurança e consistência entre diferentes ambientes.
+
+### Provisionamento
+
+O provisionamento no Multipass é realizado, principalmente, através de Cloud-init ou scripts shell. Este processo permite:
+
+* Instalar dependências de software;
+
+* Configurar serviços e utilizadores;
+
+* Clonar repositórios de código;
+
+* Executar aplicações automaticamente.
+
+A passagem de variáveis de ambiente e scripts de provisionamento permite automatizar a configuração de instâncias de forma flexível.
+
+### Rede
+
+O Multipass cria automaticamente uma rede NAT para cada instância, permitindo aceder às máquinas a partir do sistema anfitrião. É possível definir portas específicas para acesso a serviços, mas as capacidades de configuração de rede são mais limitadas do que em ferramentas como o Vagrant. 
+
+### Pastas compartilhadas (Mounts)
+
+O Multipass permite montar pastas do sistema anfitrião nas instâncias, facilitando a partilha de código e dados entre a máquina local e a VM. Esta funcionalidade é essencial para o desenvolvimento e testes de aplicações que necessitam de persistência de dados ou integração com ficheiros locais.
+
+### Acesso SSH
+
+Cada instância do Multipass possui acesso SSH integrado. A partir da linha de comandos, é possível aceder às máquinas virtuais usando `multipass shell <nome-da-instância>`, de forma a possibilitar a gestão direta do ambiente Linux e a execução de comandos remotos.
+
+### Instâncias efémeras e reutilização
+
+O Multipass é particularmente adequado para criar instâncias rápidas e descartáveis, permitindo arrancar máquinas virtuais para testes e depois eliminá-las sem impacto sobre o sistema anfitrião. Esta abordagem simplifica o desenvolvimento experimental e evita a necessidade de limpar manualmente configurações complexas.
+
+### Simplicidade e reproducibilidade
+
+Embora menos robusto em termos de configuração avançada de múltiplas máquinas, o Multipass garante que:
+
+* Os ambientes Linux podem ser criados de forma rápida e consistente;
+
+* É possível automatizar a instalação e configuração de software através de scripts;
+
+* A reprodutibilidade do ambiente é assegurada sem necessidade de intervenção manual.
+
 
 ## Parte 1
 
@@ -1016,6 +1103,8 @@ Após esta configuração, o cliente pôde ser executado a partir do host atrav�
 
 
 A execução bem-sucedida do cliente confirmou a correta comunicação entre o host e a máquina virtual Multipass.
+
+
 
 ## Parte 2
 
