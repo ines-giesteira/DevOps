@@ -120,7 +120,7 @@ Para automatizar a instalação de dependências dos projetos, criamos o seguint
 
 ![shell_script](imagens/shell_script1.png)
 
-*INSERIR IMAGEM DO VAGRANT FILE COM O PATH*
+![path_provision.sh](imagens/vagrantfile_part1_provision_path.png)
 
 De seguida, utilizou-se `vagrant up` para arrancar a máquina virtual. Como esta foi a primeira vez que a máquina arrancou, a secção de provisioning foi automaticamente executada, não sendo necessário especificar este passo no comando utilizado.
 
@@ -138,22 +138,22 @@ Para clonar o repositório, utilizou-se:
 git clone https://github.com/devops2526-1252002-12519977/devops2526-1252002-1251997.git
 ```
 
-### Interaction with applications
+### Interação com aplicações
 
-### CA2 - part1
+#### Gradle demo
+De forma a tornar possível colocar o servidor a correr na vm e o cliente no host (e vice-versa), foi necessário fazer port forwarding. Neste caso, permitimos o mapeamento do porto 59001 no host para o porto 59001 na máquina virtual.
 
-verificar se de facto é necessário colocar ip estático
+Após esta configuração, podemos então executar o servidor e o cliente em diferentes máquinas.
 
+* Quando corremos o servidor na vm e o cliente no host, a janela de chat abre tal como esperado.
 
-fiz port forwarding 59001 para 59001, corri o server na vm e o client no host
+* Contudo, quando corremos o servidor no host, não é possível executar o cliente na vm, visto que esta não possui um graphical user interface (GUI), razão pela qual a janela da aplicação não consegue abrir.
 
-quando corremos o server na vm e o client no host, tudo ok
-quando corremos o server no host e o client na vm, não funciona porque a vm não possui um graphical user interface (GUI)
+#### Spring app
+Tal como para a aplicação anterior, foi necessário mais uma vez configurar port forwarding, neste caso entre o porto 8080 do host e 8080 da máquina virtual.
 
-temos de criar variável de ambiente para host do ip para correr em todas as maquinas??
+![port_forwarding](imagens/port_forwarding_v1.png)
 
-### CA2 - part2
-fiz port forwarding 8080 para 8080, corri o bootRun na vm e abri o http://localhost:8080/employees no host
 
 ### X. Automatização do cloning, building e arranque das aplicações
 
@@ -814,6 +814,50 @@ Este código realiza as seguintes ações:
 
 Apenas após a confirmação de que o serviço H2 se encontra ativo, a aplicação Spring Boot é iniciada.
 
+### Criação chaves SSH
+
+Apesar de o Vagrant permitir aceder às máquinas virtuais via SSH através de um conjunto de chaves já atribuído à box utilizada, é possível obter maior segurança configurando um novo par de chaves. Contudo, as chaves só podem ser alteradas após o primeiro arranque da máquina (o qual, por omissão, é efetuado com as chaves inseguras). Neste sentido, o nosso objetivo foi configurar o Vagrantfile de forma a que, após o primeiro arranque, estas fossem substituídas pelo novo par.
+
+Começámos por gerar um par de chaves personalizado utilizando o seguinte comando (não foi introduzida palavra-passe):
+
+```
+ssh-keygen -t ed25519 -f $env:USERPROFILE\.ssh\vagrant_key_ca3part2
+ssh_pub_cp
+```
+
+Para confirmar o sucesso da criação da chave, verificamos se esta tinha sido adicionada ao diretório .ssh, com o comando `ls $env:USERPROFILE\.ssh`. Na lista de chaves, procurámos pela vagrant_key_ca3part2 e vagrant_key_ca3part2.pub.
+
+Para cada uma das chaves, pública e privada, foi criada uma variável de ambiente correspondente, de forma a garantir que o mesmo script funcionaria para conjuntos de chaves criados em diferentes máquinas.
+
+Após estes passos, o Vagrantfile foi configurado de forma a aceitar o novo par de chaves:
+
+Dentro da secção de provision do ficheiro, foi incluída a cópia da chame pública para o diretório .ssh/authorized_keys da máquina virtual:
+
+```
+ssh_pub_cp
+```
+
+Foram atribuídas as permissões necessárias ao diretório acima mencionado:
+
+```
+ssh_permissoes
+```
+
+Foi introduzido um array indicativo do caminho absoluto para a chave privada, utilizando um array para permitir que, no primeiro arranque, fosse utilizada a insecure_private_key:
+
+```
+ssh_priv_path
+```
+
+Foi lançada a máquina com vagrant up e, finalmente, utilizamos vagrant reload --provision para que, a partir desse momento, as chaves fossem permanentemente substituídas pelas novas (para voltar a alterar as chaves SSH, é necessário destruir a máquina e voltar a lançá-la).
+
+Como verificação de que as chaves novas estavam, de facto, a funcionar, utilizamos o seguinte comando no host:
+
+```
+ssh -i C:\Users\rafae\.ssh\vagrant_key_ca3_part2 -p 2200 vagrant@127.0.0.1
+```
+
+Este comando permite, tal como vagrant ssh, aceder à máquina virtual. Se for pedida uma palavra-passe no acesso, poderá significar que a configuração das chaves novas não foi bem sucedida.
 
 # Alternativa
 
