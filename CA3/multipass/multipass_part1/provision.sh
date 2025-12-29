@@ -8,6 +8,8 @@ sudo chown -R $(whoami):$(whoami) $HOME
 echo "---- Environment variables received by provision.sh ----"
 echo "BUILD_SPRING = ${BUILD_SPRING}"
 echo "RUN_SPRING = ${RUN_SPRING}"
+echo "BUILD_GRADLE = ${BUILD_GRADLE}"
+echo "RUN_GRADLE = ${RUN_GRADLE}"
 echo "-------------------------------------------------------------"
 
 # Dependencies
@@ -67,6 +69,25 @@ else
     echo "Skipped Spring run"
 fi
 
+# Build gradle demo
+
+if [ "$BUILD_GRADLE" = "true" ]; then
+    cd "$CHAT_PATH"
+    ./gradlew build
+    echo "Build done"
+else
+    echo "Skipped build"
+fi
+
+# Run gradle demo
+
+if [ "$RUN_GRADLE" = "true" ]; then
+    cd "$CHAT_PATH"
+    ./gradlew runServer 
+    echo "App runned"
+else
+    echo "Skipped app running"
+fi
 
 #H2 database
 mkdir -p /home/ubuntu/h2data
