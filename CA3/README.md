@@ -1163,39 +1163,51 @@ A execução bem-sucedida do cliente confirmou a correta comunicação entre o h
 
 #### Setup.ps1
 
-Tendo em vista a ausência de um ficheiro equivalente ao Vagrantfile para Multipass, foi criado o ficheiro setup.ps1, o qual corresponde a um script que permite automatizar as tarefas necessárias. 
+Tendo em vista a ausência de um ficheiro equivalente ao Vagrantfile para Multipass, foi criado o ficheiro `setup.ps1`, o qual corresponde a um script que permite automatizar as tarefas necessárias. 
 
-Neste ficheiro, foi configurado o lançamento da VM, a transferência do ficheiro provision.sh para esta, bem como a injeção de variáveis de ambiente e, finalmente, a execução do provision.sh dentro da VM. 
+Neste ficheiro, foi configurado o lançamento da VM, a transferência do ficheiro de provisionamento para esta, bem como a injeção de variáveis de ambiente e, finalmente, a execução do `provision.sh` dentro da VM. 
+
+#### Variáveis de ambiente
+
+Ao contrário do que ocorre com o Vagrant, que possui um mecanismo integrado que lhe permite o acesso a variáveis de ambiente da máquina anfitriã, as VMs criadas com Multipass não têm a capacidade de aceder diretamente a essas variáveis. 
+
+Para permitir a injeção das variáveis de ambiente declaradas no host, estas tiveram de ser incluídas no ficheiro `setup.ps1`, tal como surge na imagem. Desta forma, as variáveis necessárias, são passadas para a VM imediatamente antes da execução do script de provisionamento.
+
+![setup_clone](imagens/mp1_setup_3.png)
 
 #### Provision.sh
 
-No ficheiro provision.sh, para além das dependências já incluídas, foram adicionadas as funcionalidades correspondentes à clonagem do repositório a partir das variáveis injetadas pelo setup.ps1, à build da aplicação spring e à sua execução, bem como à configuração da persisntência da pasta destinada à base de dados H2.
+No ficheiro provision.sh, para além das dependências já incluídas, foram adicionadas as funcionalidades correspondentes à clonagem do repositório a partir das variáveis injetadas pelo `setup.ps1`, à build da aplicação spring e à sua execução, bem como à configuração da persisntência da pasta destinada à base de dados H2.
 
-#### Clonagem do repositório
+A configuração deste ficheiro seguiu a lógica utilizada para Vagrant e, como tal, foi desenvolvida de forma semelhante, tendo em atenção as situações em que o funcionamento do Multipass exige uma abordagem diferente.
 
-A clonagem do repositório para o interior da VM seguiu a lógica utilizada para Vagrant e, como tal, foi configurada da mesma forma. O código abaixo foi introduzido no ficheiro provision.sh.
+No sentido de evitar repetição das descrições já apresentadas para Vagrant, seguem abaixo apenas as figuras representativas do código implementado no script de provisionamento:
 
-![setup_clone](imagens/mp_variaveis_clone.png)
+* Clonagem do repositório
 
-![cloning](imagens/clone_repo_mp.png)
+  ![variaveis_prov_clone](imagens/mp_variaveis_clone.png)
 
-Para permitir 
+  ![cloning](imagens/clone_repo_mp.png)
 
+* Spring build
 
+  ![spring_build](imagens/spring_build_mp.png)
 
+* Spring run
 
-#### Spring build
+  ![spring_run](imagens/spring_run_mp.png)
 
-![spring_build](imagens/spring_build_mp.png)
+* Gradle demo build
 
-#### Spring run
+  ![gradle_build](imagens/buildgradle.png)
 
-![spring_run](imagens/spring_run_mp.png)
+* Run Gradle demo
+
+  ![gradle_build](imagens/rungradle.png)
 
 ### Persistência da base de dados H2
 
-![persistencia_h2](imagens/persistencia_h2_mp.png)
-
+A persistência do diretório da base de dados H2, foi implementada através
 ## Parte 2
 
 ### Z.Y Configuração e Acesso SSH
