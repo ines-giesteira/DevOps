@@ -25,19 +25,32 @@ users:
 # 5. Saves the cloud-init.yaml file
 $CloudInitContent | Out-File -Encoding ASCII $CloudInitPath
 
-# Launches VMs
+# 6. Create persistent DB folder on host
+$DB_HOST_PATH = "$PSScriptRoot\db-data"
+if (!(Test-Path $DB_HOST_PATH)) {
+    New-Item -ItemType Directory -Path $DB_HOST_PATH
+}
+
+# 7. Mount persistent DB folder into DB VM
+multipass mount $DB_HOST_PATH multipass-db:/data
+
+
+# 8. Launches VMs
 multipass launch 22.04 --name multipass-app --cloud-init $CloudInitPath --network "WiFi" --cpus 1 --memory 2G --disk 5G
 multipass launch 22.04 --name multipass-db --cloud-init $CloudInitPath --network "WiFi" --cpus 1 --memory 1G --disk 5G
 
 $db_info = multipass info multipass-db --format csv | ConvertFrom-Csv
 $db_ip = $db_info.IPv4
 
-# Transfers the provision files to the VMs
+# 9. Transfers the provision files to the VMs
 multipass transfer .\app-provision.sh multipass-app:/home/ubuntu/app-provision.sh
 multipass transfer .\db-provision.sh multipass-db:/home/ubuntu/db-provision.sh
 
-# Executes the provision files in each machine, declaring the environment variables
-multipass exec multipass-db -- bash /home/ubuntu/db-provision.sh
+# 10. Executes the provision files in each machine, declaring the environment variables
+multipass exec multipass-db -- env `
+  DB_PATH=/data `
+  bash /home/ubuntu/db-provision.sh
+
 
 multipass exec multipass-app -- env `
   GIT_USERNAME=$env:GIT_USERNAME `
