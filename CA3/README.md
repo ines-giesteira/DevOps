@@ -195,13 +195,19 @@ A partir da linha de comandos da PowerShell, foi criado um diretório vazio (`mk
 
 ![vagrant_init_output](imagens/vagrant_init_output.png)
 
-Para automatizar a instalação de dependências dos projetos, criamos o seguinte script, o qual foi adicionado como "path" na secção de provisioning do `vagrantfile`.
+Para automatizar a instalação de dependências dos projetos, criamos o seguinte script, o qual foi adicionado como "path" na secção de provisionamento do `Vagrantfile`.
 
 ![shell_script](imagens/shell_script.png)
 
+
+* As dependências selecionadas foram Git e Java, de forma a permitir a clonagem do repositório dentro da máquina e a execução das aplicações. 
+
+* A estrutura "if... then", garante que a instalação das dependências ocorre apenas no caso de estas não terem sido previamente instaladas e a expressão `>/dev/null 2>&1` silencia a execução do comando que procura as dependências, evitando que sejam mostradas mensagens de erro.
+
+No bloco de provisionamento, foi incluída a opção `path`, permitindo definir um ficheiro de script em vez de manter as configurações `inline` no próprio `Vagrantfile`.
+
 ![path_provision.sh](imagens/vagrantfile_part1_provision_path.png)
 
-As dependências selecionadas, foram git e java, de forma a permitir a clonagem do repositório dentro da máquina e a execução das aplicações. A estrutura "if... then", garante que a instalação das dependências ocorre apenas no caso de estas não terem sido previamente instaladas e a expressão `>/dev/null 2>&1` silencia a execução do comando que procura as dependências, evitando que sejam mostradas mensagens de erro.
 
 De seguida, utilizou-se `vagrant up` para arrancar a máquina virtual. Como esta foi a primeira vez que a máquina arrancou, a secção de provisioning foi automaticamente executada, não sendo necessário especificar este passo no comando utilizado.
 
@@ -582,6 +588,7 @@ Após reiniciar a máquina virtual e voltar a executar a aplicação, foi possí
 Esta validação comprova que o requisito de persistência definido no enunciado foi integralmente cumprido.
 
 ![Database](imagens/confirmacao.png)
+
 
 ## 4. Parte 2
 O objetivo desta parte do trabalho é configurar um ambiente virtualizado utilizando Vagrant com duas máquinas virtuais, de forma a executar uma aplicação Spring Boot ligada a uma base de dados H2 a correr em modo servidor.
@@ -1351,13 +1358,16 @@ Foram criadas duas VMs, uma destinada a executar a aplicação e a outra com a r
 
 As configurações mais gerais das VMs constam no ficheiro `setup.ps1`, enquanto que os detalhes das responsabilidades atribuídas a cada máquina foram colocados nos scripts de provisionamento (`app-provision.sh` e `db-provision.sh`).
 
+![setup_mp2](imagens/mp2_setup.png) !!!!! ATUALIZAR ESTA IMAGEM
+
 ### 4.1.1 Alocação de recursos
 
 No sentido de configurar a alocação adequada de recursos a cada uma das máquinas, foi utilizado o script `setup.ps1`.
 
 Como estas definições apenas podem ser implementadas aquando do primeiro arranque das VMs, os recursos foram incluídos no comando responsável pelo lançamento de cada uma. 
 
-* multipass
+* multipass-db - Mantivemos os recursos padrão já atribuídos pelo Multipass quando uma VM é criada.
+* multipass-app - Incluímos 2 GB de memória, para permitir uma performance mais suave (com apenas 1 GB é possível sentir o quão pesados o build e a execução da aplicação se tornam).
 
 ![alocação_recursos](imagens/mp2_setup_recursos.png)
 
@@ -1377,11 +1387,19 @@ Foram utilizados dois portos diferentes:
 
 Este script permite verificar e enviar uma mensagem de confirmação relativamente à execução do processo, incluindo o seu PID.
 
+
+
 ### 4.3 Máquina Virtual da Aplicação
 
 A configuração da VM responsável pela execução da aplicação (multipass-app) foi introduzida no ficheiro `app-provision.sh`.
 
-#### 4.3.1 Startup Check
+O script de provisionamento recebe a variável correspondente ao IP da VM multipass-db!!!!!!!!!
+
+#### 4.3.1 Edição do ficheiro application.properties
+
+A alteração do ficheiro `application.properties` de forma a comportar a execução da base de dados como servidor na VM multipass-db foi também automatizada. Para tal, 
+
+#### 4.3.2 Startup Check
 
 Para a inclusão do startup check, foi desenvolvido um ciclo que permite que a aplicação só seja executada dada uma determinada condição, neste caso a acessibilidade da base de dados.
 
