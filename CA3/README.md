@@ -118,16 +118,18 @@ A partir da linha de comandos da PowerShell, foi criado um diretório vazio (`mk
 
 Para automatizar a instalação de dependências dos projetos, criamos o seguinte script, o qual foi adicionado como "path" na secção de provisioning do `vagrantfile`.
 
-![shell_script](imagens/shell_script1.png)
+![shell_script](imagens/shell_script.png)
 
 ![path_provision.sh](imagens/vagrantfile_part1_provision_path.png)
 
+As dependências selecionadas, foram git e java, de forma a permitir a clonagem do repositório dentro da máquina e a execução das aplicações. A estrutura "if... then", garante que a instalação das dependências ocorre apenas no caso de estas não terem sido previamente instaladas e a expressão `>/dev/null 2>&1` silencia a execução do comando que procura as dependências, evitando que sejam mostradas mensagens de erro.
+
 De seguida, utilizou-se `vagrant up` para arrancar a máquina virtual. Como esta foi a primeira vez que a máquina arrancou, a secção de provisioning foi automaticamente executada, não sendo necessário especificar este passo no comando utilizado.
 
-Fez-se login com o comando `vagrant ssh` e, para verificar a correta instalação das dependências, utilizou-se:
+Fez-se login com o comando `vagrant ssh` e, para verificar a correta instalação das dependências (apesar de, à partida, esta informação já estar assegurada no ficheiro de provision), utilizou-se:
 
 ```
-gradle --version && java -version && mvn -version && apache2 -v && git --version
+java -version && git --version
 ```
 
 ### Clonagem do repositório dentro da máquina virtual
@@ -138,22 +140,32 @@ Para clonar o repositório, utilizou-se:
 git clone https://github.com/devops2526-1252002-12519977/devops2526-1252002-1251997.git
 ```
 
+Foram introduzidos o username e token e, poucos momentos depois, passou a ser possível aceder ao nosso repositório a partir da máquina virtual criada.
+
 ### Interação com aplicações
 
 #### Gradle demo
-De forma a tornar possível colocar o servidor a correr na vm e o cliente no host (e vice-versa), foi necessário fazer port forwarding. Neste caso, permitimos o mapeamento do porto 59001 no host para o porto 59001 na máquina virtual.
+De forma a tornar possível colocar o servidor a correr na vm e o cliente no host (e vice-versa), foi necessário fazer port forwarding. Neste caso, editámos o Vagrantfile, permitindo o mapeamento do porto 59001 no host para o porto 59001 na VM.
 
 Após esta configuração, podemos então executar o servidor e o cliente em diferentes máquinas.
 
 * Quando corremos o servidor na vm e o cliente no host, a janela de chat abre tal como esperado.
 
-* Contudo, quando corremos o servidor no host, não é possível executar o cliente na vm, visto que esta não possui um graphical user interface (GUI), razão pela qual a janela da aplicação não consegue abrir.
+* Contudo, quando corremos o servidor no host, não é possível executar o cliente na VM, visto que esta não possui um graphical user interface (GUI), razão pela qual a janela da aplicação não consegue abrir.
 
 #### Spring app
 Tal como para a aplicação anterior, foi necessário mais uma vez configurar port forwarding, neste caso entre o porto 8080 do host e 8080 da máquina virtual.
 
 ![port_forwarding](imagens/port_forwarding_v1.png)
 
+Descrição dos elementos:
+```
+- config.vm.network "forwarded port": Cria uma definição relativamente à rede para a VM, neste caso de encaminhamento dos portos indicados
+
+- guest: <porto>: identifica o porto da VM a utilizar
+
+- host: <porto>: identifica o porto do host que é utilizado para aceder ao porto da VM
+```
 
 ### X. Automatização do cloning, building e arranque das aplicações
 
@@ -822,8 +834,9 @@ Começámos por gerar um par de chaves personalizado utilizando o seguinte coman
 
 ```
 ssh-keygen -t ed25519 -f $env:USERPROFILE\.ssh\vagrant_key_ca3part2
-ssh_pub_cp
 ```
+
+![chave_criação](imagens/ssh_key_final.png)
 
 Para confirmar o sucesso da criação da chave, verificamos se esta tinha sido adicionada ao diretório .ssh, com o comando `ls $env:USERPROFILE\.ssh`. Na lista de chaves, procurámos pela vagrant_key_ca3part2 e vagrant_key_ca3part2.pub.
 
@@ -833,21 +846,19 @@ Após estes passos, o Vagrantfile foi configurado de forma a aceitar o novo par 
 
 Dentro da secção de provision do ficheiro, foi incluída a cópia da chame pública para o diretório .ssh/authorized_keys da máquina virtual:
 
-```
-ssh_pub_cp
-```
+![ssh_pub_cp](imagens/copy_public_ssh.png)
+
 
 Foram atribuídas as permissões necessárias ao diretório acima mencionado:
 
-```
-ssh_permissoes
-```
+![ssh_permissoes](imagens/permissoes_ssh.png)
+
 
 Foi introduzido um array indicativo do caminho absoluto para a chave privada, utilizando um array para permitir que, no primeiro arranque, fosse utilizada a insecure_private_key:
 
-```
-ssh_priv_path
-```
+
+![ssh_priv_path](imagens/path_to_private_ssh.png)
+
 
 Foi lançada a máquina com vagrant up e, finalmente, utilizamos vagrant reload --provision para que, a partir desse momento, as chaves fossem permanentemente substituídas pelas novas (para voltar a alterar as chaves SSH, é necessário destruir a máquina e voltar a lançá-la).
 
@@ -1148,7 +1159,42 @@ Após esta configuração, o cliente pôde ser executado a partir do host atrav�
 
 A execução bem-sucedida do cliente confirmou a correta comunicação entre o host e a máquina virtual Multipass.
 
+### Automatização do cloning, building e arranque das aplicações
 
+#### Setup.ps1
+
+Tendo em vista a ausência de um ficheiro equivalente ao Vagrantfile para Multipass, foi criado o ficheiro setup.ps1, o qual corresponde a um script que permite automatizar as tarefas necessárias. 
+
+Neste ficheiro, foi configurado o lançamento da VM, a transferência do ficheiro provision.sh para esta, bem como a injeção de variáveis de ambiente e, finalmente, a execução do provision.sh dentro da VM. 
+
+#### Provision.sh
+
+No ficheiro provision.sh, para além das dependências já incluídas, foram adicionadas as funcionalidades correspondentes à clonagem do repositório a partir das variáveis injetadas pelo setup.ps1, à build da aplicação spring e à sua execução, bem como à configuração da persisntência da pasta destinada à base de dados H2.
+
+#### Clonagem do repositório
+
+A clonagem do repositório para o interior da VM seguiu a lógica utilizada para Vagrant e, como tal, foi configurada da mesma forma. O código abaixo foi introduzido no ficheiro provision.sh.
+
+![setup_clone](imagens/mp_variaveis_clone.png)
+
+![cloning](imagens/clone_repo_mp.png)
+
+Para permitir 
+
+
+
+
+#### Spring build
+
+![spring_build](imagens/spring_build_mp.png)
+
+#### Spring run
+
+![spring_run](imagens/spring_run_mp.png)
+
+### Persistência da base de dados H2
+
+![persistencia_h2](imagens/persistencia_h2_mp.png)
 
 ## Parte 2
 
