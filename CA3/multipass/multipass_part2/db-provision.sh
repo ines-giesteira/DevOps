@@ -23,8 +23,11 @@ fi
 
 # Run H2 in server + web mode
 cd /home/ubuntu/h2db
+#java -jar /home/ubuntu/h2db/h2.jar \
+sudo ufw allow 9092/tcp
+sudo ufw allow 8082/tcp
 
-nohup java -jar /home/ubuntu/h2db/h2.jar \
+nohup java -cp h2*.jar org.h2.tools.Server \
   -tcp -tcpAllowOthers -tcpPort 9092 \
   -web -webAllowOthers -webPort 8082 \
   -baseDir /home/ubuntu/h2db \

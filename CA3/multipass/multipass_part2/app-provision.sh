@@ -48,9 +48,21 @@ echo "DB_IP=${DB_IP}"
 
 PROP_FILE="/home/ubuntu/devops2526-1252002-1251997/CA2/part2/app/src/main/resources/application.properties"
 
-sed -i "s|spring.datasource.url=.*|spring.datasource.url=jdbc:h2:tcp://$DB_IP:9092/h2db|g" $PROP_FILE
-sed -i "s/spring.datasource.username=.*/spring.datasource.username=sa/g" $PROP_FILE
-sed -i "s/spring.datasource.password=.*/spring.datasource.password=/g" $PROP_FILE
+cat <<EOT > "$PROP_FILE"
+spring.datasource.url=jdbc:h2:tcp://${DB_IP}:9092/h2db
+spring.datasource.username=sa
+spring.datasource.password=
+spring.datasource.driver-class-name=org.h2.Driver
+
+spring.jpa.hibernate.ddl-auto=update
+spring.jpa.database-platform=org.hibernate.dialect.H2Dialect
+
+server.address=0.0.0.0
+server.port=8080
+
+app.version=@version@
+app.buildDate=@timeStamp@
+EOT
 
 # Spring build
 
