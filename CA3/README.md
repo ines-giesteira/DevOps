@@ -1338,6 +1338,7 @@ No ficheiro provision.sh, para além das dependências já incluídas, foram adi
 A configuração deste ficheiro seguiu a lógica utilizada para Vagrant e, como tal, foi desenvolvida de forma semelhante, tendo em atenção as situações em que o funcionamento do Multipass exige uma abordagem diferente.
 
 ![permissoes](imagens/permissoes_multipass.png)
+
 Este comando redefine recursivamente o proprietário e o grupo de todos os ficheiros do diretório pessoal para o utilizador atual, assegurando as permissões corretas após o provisionamento automático da instância Multipass.
 
 No sentido de evitar repetição das descrições já apresentadas para Vagrant, seguem abaixo apenas as figuras representativas do código implementado no script de provisionamento:
@@ -1502,9 +1503,8 @@ O script setup.ps1 garante que a chave é injetada no momento exato em que a má
 
   O script implementa uma verificação lógica para garantir que a execução é segura e repetível sem intervenção manual.
 
-    ![SSH](imagens/geracaoSSH.png)
-
-
+  ![SSH](imagens/geracaoSSH.png)
+  
   Descrição dos elementos:
 
   ```
