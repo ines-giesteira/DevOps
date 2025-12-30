@@ -195,6 +195,19 @@ A partir da linha de comandos da PowerShell, foi criado um diretório vazio (`mk
 
 ![vagrant_init_output](imagens/vagrant_init_output.png)
 
+Antes de arrancar a VM, o Vagrantfile foi editado de forma a definir a box a utilizar e a estabelecer uma pasta partilhada com o host.
+
+![vagrant_box](imagens/vagrant_box.png)
+
+![vagrant_folder](imagens/vagrant1_sharedfolder.png)
+
+Descrição dos elementos:
+```
+- config.vm.box: Define a box a utilizar para a VM
+
+- config.vm.synced_folder: Identifica a pasta do anfitrião (./shared_folder) que corresponderá à pasta partilhada com a VM (/vagrant_data)
+```
+
 Para automatizar a instalação de dependências dos projetos, criamos o seguinte script, o qual foi adicionado como "path" na secção de provisionamento do `Vagrantfile`.
 
 ![shell_script](imagens/shell_script.png)
@@ -204,7 +217,7 @@ Para automatizar a instalação de dependências dos projetos, criamos o seguint
 
 * A estrutura "if... then", garante que a instalação das dependências ocorre apenas no caso de estas não terem sido previamente instaladas e a expressão `>/dev/null 2>&1` silencia a execução do comando que procura as dependências, evitando que sejam mostradas mensagens de erro.
 
-No bloco de provisionamento, foi incluída a opção `path`, permitindo definir um ficheiro de script em vez de manter as configurações `inline` no próprio `Vagrantfile`.
+No bloco de provisionamento, foi então incluída a opção `path`, permitindo definir um ficheiro de script em vez de manter as configurações `inline` no próprio `Vagrantfile`.
 
 ![path_provision.sh](imagens/vagrantfile_part1_provision_path.png)
 
@@ -219,7 +232,7 @@ java -version && git --version
 
 ### 3.2 Clonagem do repositório dentro da máquina virtual
 
-Para clonar o repositório, utilizou-se:
+Para clonar o repositório, utilizou-se dentro da VM:
 
 ```
 git clone https://github.com/devops2526-1252002-12519977/devops2526-1252002-1251997.git
