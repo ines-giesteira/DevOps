@@ -51,7 +51,7 @@ Este trabalho prático (CA3) tem como objetivo consolidar os conhecimentos sobre
     * [4.4 Alocação de Recursos das Máquinas Virtuais](#44-alocação-de-recursos-das-máquinas-virtuais)
     * [4.5 Verificação de Disponibilidade da Base de Dados no Arranque da Aplicação](#45-verificação-de-disponibilidade-da-base-de-dados-no-arranque-da-aplicação)
       * [4.5.1 Implementação do Startup Check](#451-implementação-do-startup-check)
-    * [4.6 Criação das chaves SSH](#46-criação-das-chaves-ssh)
+    * [4.6 Configuração e Acesso SSH](#46-configuração-e-acesso-ssh)
 * [Alternativa](#alternativa)
 * [Multipass](#multipass)
   * [1. Introdução ao Multipass](#1-introdução-ao-multipass)
@@ -203,7 +203,11 @@ Antes de arrancar a VM, o Vagrantfile foi editado de forma a definir a box a uti
 
 Descrição dos elementos:
 ```
-- config.vm.box: Define a box a utilizar para a VM
+- config.vm.box: Define a imagem base a utilizar para a VM
+
+- bento: Fornecedor da box
+
+- ubutu-22.04: sistema operacional da VM já configurado
 
 - config.vm.synced_folder: Identifica a pasta do anfitrião (./shared_folder) que corresponderá à pasta partilhada com a VM (/vagrant_data)
 ```
@@ -224,11 +228,14 @@ No bloco de provisionamento, foi então incluída a opção `path`, permitindo d
 
 De seguida, utilizou-se `vagrant up` para arrancar a máquina virtual. Como esta foi a primeira vez que a máquina arrancou, a secção de provisioning foi automaticamente executada, não sendo necessário especificar este passo no comando utilizado.
 
-Fez-se login com o comando `vagrant ssh` e, para verificar a correta instalação das dependências (apesar de, à partida, esta informação já estar assegurada no ficheiro de provision), utilizou-se:
+Fez-se login na VM com o comando `vagrant ssh`: 
 
-```
-java -version && git --version
-```
+![vagrantssh1](imagens/vagrantssh_part1.png)
+
+
+Para verificar a correta instalação das dependências (apesar de, à partida, esta informação já estar assegurada no ficheiro de provision), utilizou-se `java -version && git --version`.
+
+![versions](imagens/version_dependencias.png)
 
 ### 3.2 Clonagem do repositório dentro da máquina virtual
 
@@ -240,30 +247,43 @@ git clone https://github.com/devops2526-1252002-12519977/devops2526-1252002-1251
 
 Foram introduzidos o username e token e, poucos momentos depois, passou a ser possível aceder ao nosso repositório a partir da máquina virtual criada.
 
+![clone](imagens/clone_vagrant.png)
+
 ### 3.3 Interação com aplicações
 
-#### 3.3.1 Gradle demo
-De forma a tornar possível colocar o servidor a correr na vm e o cliente no host (e vice-versa), foi necessário fazer port forwarding. Neste caso, editámos o Vagrantfile, permitindo o mapeamento do porto 59001 no host para o porto 59001 na VM.
-
-Após esta configuração, podemos então executar o servidor e o cliente em diferentes máquinas.
-
-* Quando corremos o servidor na vm e o cliente no host, a janela de chat abre tal como esperado.
-
-* Contudo, quando corremos o servidor no host, não é possível executar o cliente na VM, visto que esta não possui um graphical user interface (GUI), razão pela qual a janela da aplicação não consegue abrir.
-
-#### 3.3.2 Spring app
-Tal como para a aplicação anterior, foi necessário mais uma vez configurar port forwarding, neste caso entre a porta 8080 do host e 8080 da máquina virtual.
+De forma a tornar possível a interação entre a VM e o host aquando da execução das aplicações, foi necessário configurar o encaminhamento de portos entre a máquina anfitriã e a VM (port forwarding).
 
 ![port_forwarding](imagens/port_forwarding_v1.png)
 
 Descrição dos elementos:
 ```
-- config.vm.network "forwarded port": Cria uma definição relativamente à rede para a VM, neste caso de encaminhamento das portas indicadas
+- config.vm.network "forwarded port": Cria uma definição relativamente à rede para a VM, neste caso de encaminhamento dos portos indicadas
 
-- guest: <porta>: identifica a porta da VM a utilizar
+- guest: <porto>: identifica o porto da VM a utilizar
 
-- host: <porta>: identifica a porta do host que é utilizado para aceder ao porto da VM
+- host: <porto>: identifica o porto do host que é utilizado para aceder ao porto da VM
 ```
+
+
+#### 3.3.1 Gradle demo
+ Neste caso, editámos o Vagrantfile, permitindo o mapeamento do porto 59001 no host para o porto 59001 na VM.
+
+Após esta configuração, podemos então executar o servidor (`./gradlew runServer`) e o cliente (`./gradlew runClient`) em diferentes máquinas.
+
+* Quando corremos o servidor na VM e o cliente no host, o servidor arranca sem problemas na VM e a janela de chat abre no host, tal como esperado.
+
+* Contudo, quando corremos o servidor no host, não é possível executar o cliente na VM, visto que esta não possui um graphical user interface (GUI), razão pela qual a janela da aplicação não consegue abrir.
+  
+  ![runclient_error](imagens/runClient_vm(error).png)
+
+#### 3.3.2 Spring app
+Tal como para a aplicação anterior, foi necessário mais uma vez configurar port forwarding, neste caso entre a porta 8080 do host e 8080 da máquina virtual.
+
+Utilizando `./gradlew bootRun`:
+
+![springboot_vagrant](imagens/curllocalhost.png)
+
+
 
 ### 3.4 Automatização do cloning, building e arranque das aplicações
 
@@ -930,7 +950,7 @@ Este código realiza as seguintes ações:
 
 Apenas após a confirmação de que o serviço H2 se encontra ativo, a aplicação Spring Boot é iniciada.
 
-### 4.6 Criação das chaves SSH
+### 4.6 Configuração e Acesso SSH
 
 Apesar de o Vagrant permitir aceder às máquinas virtuais via SSH através de um conjunto de chaves já atribuído à box utilizada, é possível obter maior segurança configurando um novo par de chaves. Contudo, as chaves só podem ser alteradas após o primeiro arranque da máquina (o qual, por omissão, é efetuado com as chaves inseguras). Neste sentido, o nosso objetivo foi configurar o Vagrantfile de forma a que, após o primeiro arranque, estas fossem substituídas pelo novo par.
 
@@ -942,29 +962,35 @@ ssh-keygen -t ed25519 -f $env:USERPROFILE\.ssh\vagrant_key_ca3part2
 
 ![chave_criação](imagens/ssh_key_final.png)
 
+Foram criadas chaves ED25519 pois, para a autenticação SSH no Vagrant, é recomendada a utilização destas em vez de RSA, pois oferecem um nível de segurança igual ou superior com chaves significativamente mais curtas. Além disso, o ED25519 apresenta um melhor desempenho na geração e autenticação das chaves, o que torna o processo de criação e gestão das máquinas virtuais mais rápido e eficiente. Estas chaves são atualmente recomendadas pelo OpenSSH, visto que o RSA tem vindo a ser progressivamente desencorajado devido a limitações de segurança e maior custo computacional.
+
+Para além disso, versões recentes do OpenSSH (usadas tanto no host como nas boxes modernas, como se sucede com a que utilizamos, a Ubuntu-22.04) desativam por default algoritmos RSA mais antigos, principalmente os que são baseados em SHA-1, por serem considerados inseguros
+
 Para confirmar o sucesso da criação da chave, verificamos se esta tinha sido adicionada ao diretório .ssh, com o comando `ls $env:USERPROFILE\.ssh`. Na lista de chaves, procurámos pela vagrant_key_ca3part2 e vagrant_key_ca3part2.pub.
 
 Para cada uma das chaves, pública e privada, foi criada uma variável de ambiente correspondente, de forma a garantir que o mesmo script funcionaria para conjuntos de chaves criados em diferentes máquinas.
 
+![envs](imagens/envvars.jpeg)
+
 Após estes passos, o Vagrantfile foi configurado de forma a aceitar o novo par de chaves:
 
-Dentro da secção de provision do ficheiro, foi incluída a cópia da chame pública para o diretório .ssh/authorized_keys da máquina virtual:
+1. Dentro da secção de provision do ficheiro, foi incluída a cópia da chame pública para o diretório .ssh/authorized_keys da máquina virtual:
 
-![ssh_pub_cp](imagens/copy_public_ssh.png)
-
-
-Foram atribuídas as permissões necessárias ao diretório acima mencionado:
-
-![ssh_permissoes](imagens/permissoes_ssh.png)
+  ![ssh_pub_cp](imagens/copy_public_ssh.png)
 
 
-Foi introduzido um array indicativo do caminho absoluto para a chave privada, utilizando um array para permitir que, no primeiro arranque, fosse utilizada a insecure_private_key:
+2. Foram atribuídas as permissões necessárias ao diretório acima mencionado:
+
+  ![ssh_permissoes](imagens/permissoes_ssh.png)
 
 
-![ssh_priv_path](imagens/path_to_private_ssh.png)
+3. Foi introduzido um array indicativo do caminho absoluto para a chave privada, utilizando um array para permitir que, no primeiro arranque, fosse utilizada a insecure_private_key:
 
 
-Foi lançada a máquina com vagrant up e, finalmente, utilizamos vagrant reload --provision para que, a partir desse momento, as chaves fossem permanentemente substituídas pelas novas (para voltar a alterar as chaves SSH, é necessário destruir a máquina e voltar a lançá-la).
+  ![ssh_priv_path](imagens/path_to_private_ssh.png)
+
+
+A máquina foi lançada com `vagrant up` e, finalmente, utilizamos `vagrant reload --provision` para que, a partir desse momento, as chaves fossem permanentemente substituídas pelas novas (para voltar a alterar as chaves SSH, é necessário destruir a máquina e voltar a lançá-la).
 
 Como verificação de que as chaves novas estavam, de facto, a funcionar, utilizamos o seguinte comando no host:
 
@@ -976,44 +1002,59 @@ Este comando permite, tal como vagrant ssh, aceder à máquina virtual. Se for p
 
 # Alternativa
 
-| Funcionalidade / Ferramenta | Vagrant | Multipass | Lume |
+Durante a procura por alternativas à ferramenta Vagrant, deparámo-nos com algumas ferramentas como Pulumi e Terraform. 
+Contudo, apesar de também focarem IaC, não são as mais adequadas para gestão de VMs a nível local.
+
+Adicionalmente, Multipass e Lima são alternativas mais leves e simples ao Vagrant para gestão de máquinas virtuais Linux. 
+Para utilizadores de Windows, o Multipass apresenta-se como a escolha mais adequada pela sua melhor integração com o sistema operativo e facilidade de utilização.
+
+Abaixo, segue uma tabela-resumo comparativa das principais funcionalidades do Vagrant, Multipass e Lume.
+
+| Funcionalidade / Ferramenta | Vagrant | Multipass | Lima |
 |----------------------------|---------|-----------|------|
-| Objectivo principal | Definição de ambientes de desenvolvimento reprodutíveis | Criação e gestão de máquinas virtuais Linux leves | Gestão de máquinas virtuais leves para desenvolvimento e testes |
-| Sistemas operativos suportados | Windows, macOS, Linux | Windows, macOS, Linux | Windows, macOS, Linux |
+| Objectivo principal | Definição de ambientes de desenvolvimento reprodutíveis | Criação e gestão de máquinas virtuais Linux leves | Execução de máquinas virtuais Linux em macOS (com foco em containerd/Docker) |
+| Sistemas operativos suportados | Windows, macOS, Linux | Windows, macOS, Linux | macOS, Linux |
 | Sistemas operativos disponíveis | Linux, BSD, Windows | Linux | Linux |
-| Hipervisores subjacentes | VirtualBox, VMware, Hyper-V, Parallels | Hyper-V, QEMU | Dependente do anfitrião (ex.: VirtualBox, Hyper-V) |
+| Hipervisores | VirtualBox, VMware, Hyper-V, Parallels | Hyper-V, QEMU, VirtualBox | QEMU, VZ |
 | Método de configuração | Ficheiro declarativo `Vagrantfile` (DSL em Ruby) | Interface de linha de comandos e YAML opcional | Configuração baseada em YAML |
 | Mecanismos de provisionamento | Shell, Ansible, Chef, Puppet | Cloud-init | Cloud-init e scripts de shell |
-| Suporte a ambientes multi-VM | Extenso | Limitado | Limitado |
-| Capacidades de rede | Configuração avançada (encaminhamento de portas, redes privadas) | Configuração básica | Configuração básica |
-| Partilha de ficheiros | Pastas sincronizadas | Montagens automáticas | Montagens configuráveis |
-| Adequação a Infra-estrutura como Código (IaC) | Elevada | Reduzida | Reduzida a moderada |
+| Suporte a ambientes multi-VM | Extenso | Limitado | Suporte a múltiplas instâncias |
+| Capacidades de rede | Configuração avançada (encaminhamento de portas, redes privadas) | Configuração básica | Encaminhamento de portas automático e configurável |
+| Partilha de ficheiros | Pastas sincronizadas | Montagens automáticas | Montagens automáticas via reverse SSHFS ou 9p |
+| Adequação a Infra-estrutura como Código (IaC) | Elevada | Reduzida | Moderada |
 | Acesso por SSH | Integrado | Integrado | Integrado |
 | Curva de aprendizagem | Relativamente elevada | Reduzida | Reduzida a moderada |
-| Limitações principais | Complexidade excessiva para cenários simples | Pouco adequado a ambientes multi-nó complexos | Limitado para ambientes de grande escala |
+| Limitações principais | Complexidade excessiva para cenários simples | Pouco adequado a ambientes multi-nó complexos | Focado principalmente em macOS; menos maduro que Vagrant |
 
+Desta forma, optámos pelo Multipass, por constituir uma alternativa de implementação relativamente simples e por estar disponível para Windows, apesar de, ao contrário do Vagrant, apenas suportar a criação e gestão de máquinas virtuais Linux.
 
 # Multipass
 
 ## 1. Introdução ao Multipass
 
-O Multipass é uma ferramenta desenvolvida para simplificar a criação e gestão de máquinas virtuais Linux de forma rápida e leve. Permite aos utilizadores arrancar instâncias Linux em sistemas Windows, macOS ou Linux sem necessidade de configurar manualmente hipervisores complexos, sendo especialmente útil para desenvolvimento, testes e ambientes de aprendizagem.
+O Multipass é uma ferramenta desenvolvida para simplificar a criação e gestão de máquinas virtuais Linux de forma rápida e leve. Esta ferramenta permite aos utilizadores arrancar instâncias Linux em sistemas Windows, macOS ou Linux sem a necessidade de configurar manualmente hipervisores complexos, razão pela qual é especialmente útil para desenvolvimento, testes e ambientes de aprendizagem.
 
-O provisionamento é realizado através de Cloud-init ou scripts shell, o qie permite instalar dependências, configurar serviços e executar aplicações automaticamente. As variáveis de ambiente podem ser passadas para controlar dinamicamente o comportamento do provisionamento, garantindo flexibilidade e reutilização dos scripts.
+O provisionamento pode ser realizado através de Cloud-init ou scripts shell, o qie permite instalar dependências, configurar serviços e executar aplicações automaticamente. As variáveis de ambiente podem ser passadas para controlar dinamicamente o comportamento do provisionamento, garantindo flexibilidade e reutilização dos scripts.
 
-Desta forma, e apesar de apenas permitir a gestão de máquinas Linux, o Multipass simplifica a criação de ambientes consistentes, contribuindo para a eficiência e reprodutibilidade do desenvolvimento de aplicações, sem exigir conhecimentos avançados de virtualização.
+Desta forma, o Multipass simplifica a criação de ambientes consistentes, contribuindo para a eficiência e reprodutibilidade do desenvolvimento de aplicações, sem exigir conhecimentos avançados de virtualização.
+
+
 
 ## 2 Conceitos Fundamentais do Multipass
 
-Para uma utilização eficaz do Multipass, é importante compreender alguns conceitos fundamentais que influenciam diretamente a criação e gestão das instâncias virtuais.
+Para uma utilização eficaz do Multipass, é importante compreender alguns conceitos fundamentais que influenciam diretamente a criação e gestão das instâncias virtuais. 
+Estes conceitos ajudam a perceber como a ferramenta simplifica o trabalho com ambientes Linux isolados, mantendo um equilíbrio entre automatização e simplicidade de uso.
 
 ### 2.1 Instâncias
 
-No Multipass, cada máquina virtual é designada por instância. Cada instância corresponde a uma VM Linux independente, com recursos alocados de CPU, memória e disco. As instâncias são geridas a partir da linha de comandos com operações como launch, stop, restart, delete e list.
+No Multipass, cada máquina virtual é designada por instância. Cada instância corresponde a uma VM Linux independente, com recursos alocados de CPU, memória e disco. As instâncias são geridas a partir da linha de comandos com operações como `launch`, `stop`, `restart`, `delete` e `list`.
+
+Cada instância funciona de forma isolada das restantes, permitindo executar diferentes serviços ou configurações em paralelo sem conflitos entre ambientes.
 
 ### 2.2 Imagens base (Images)
 
 As instâncias são criadas a partir de imagens base, normalmente versões oficiais do Ubuntu. Estas imagens contêm um sistema operativo pré-configurado, servindo como ponto de partida para a VM. A utilização de imagens oficiais garante compatibilidade, segurança e consistência entre diferentes ambientes.
+Além disso, o Multipass permite selecionar versões específicas do Ubuntu, assegurando controlo sobre o ambiente e facilitando testes em diferentes versões do sistema operativo.
 
 ### 2.3 Provisionamento
 
@@ -1027,23 +1068,27 @@ O provisionamento no Multipass é realizado, principalmente, através de Cloud-i
 
 * Executar aplicações automaticamente.
 
-A passagem de variáveis de ambiente e scripts de provisionamento permite automatizar a configuração de instâncias de forma flexível.
+A passagem de variáveis de ambiente e scripts de provisionamento permite automatizar a configuração de instâncias de forma flexível. Este mecanismo reduz significativamente o trabalho manual e garante que todas as instâncias seguem a mesma configuração base.
 
 ### 2.4 Rede
 
-O Multipass cria automaticamente uma rede NAT para cada instância, permitindo aceder às máquinas a partir do sistema anfitrião. É possível definir portas específicas para acesso a serviços, mas as capacidades de configuração de rede são mais limitadas do que em ferramentas como o Vagrant. 
+O Multipass cria automaticamente uma rede NAT para cada instância, permitindo aceder às máquinas a partir do sistema anfitrião. É possível definir portas específicas para acesso a serviços, mas as capacidades de configuração de rede são mais limitadas do que em ferramentas como o Vagrant.
+Esta abordagem simplificada privilegia a facilidade de uso, sendo adequada para a maioria dos cenários de desenvolvimento e testes locais.
 
 ### 2.5 Pastas partilhadas (Mounts)
 
 O Multipass permite montar pastas do sistema anfitrião nas instâncias, facilitando a partilha de código e dados entre a máquina local e a VM. Esta funcionalidade é essencial para o desenvolvimento e testes de aplicações que necessitam de persistência de dados ou integração com ficheiros locais.
+As pastas montadas são atualizadas em tempo real, permitindo que alterações feitas no host sejam imediatamente refletidas na instância.
 
 ### 2.6 Acesso SSH
 
 Cada instância do Multipass possui acesso SSH integrado. A partir da linha de comandos, é possível aceder às máquinas virtuais usando `multipass shell <nome-da-instância>`, de forma a possibilitar a gestão direta do ambiente Linux e a execução de comandos remotos.
+Este acesso simplifica a administração das instâncias, dispensando configurações manuais de chaves SSH na maioria dos casos.
 
 ### 2.7 Instâncias efémeras e reutilização
 
 O Multipass é particularmente adequado para criar instâncias rápidas e descartáveis, permitindo arrancar máquinas virtuais para testes e depois eliminá-las sem impacto sobre o sistema anfitrião. Esta abordagem simplifica o desenvolvimento experimental e evita a necessidade de limpar manualmente configurações complexas.
+Ao mesmo tempo, instâncias podem ser mantidas e reutilizadas quando necessário, oferecendo flexibilidade entre ambientes temporários e persistentes.
 
 ### 2.8 Simplicidade e reprodutibilidade
 
@@ -1055,6 +1100,7 @@ Apesar de ser robusto em termos de configuração avançada de múltiplas máqui
 
 * A reprodutibilidade do ambiente é assegurada sem necessidade de intervenção manual.
 
+Esta combinação torna o Multipass uma ferramenta adequada tanto para utilizadores iniciantes como para cenários académicos e de desenvolvimento que exigem ambientes controlados e previsíveis.
 
 ## 3. Parte 1
 
@@ -1292,6 +1338,7 @@ No ficheiro provision.sh, para além das dependências já incluídas, foram adi
 A configuração deste ficheiro seguiu a lógica utilizada para Vagrant e, como tal, foi desenvolvida de forma semelhante, tendo em atenção as situações em que o funcionamento do Multipass exige uma abordagem diferente.
 
 ![permissoes](imagens/permissoes_multipass.png)
+Este comando redefine recursivamente o proprietário e o grupo de todos os ficheiros do diretório pessoal para o utilizador atual, assegurando as permissões corretas após o provisionamento automático da instância Multipass.
 
 No sentido de evitar repetição das descrições já apresentadas para Vagrant, seguem abaixo apenas as figuras representativas do código implementado no script de provisionamento:
 
@@ -1371,7 +1418,9 @@ Foram criadas duas VMs, uma destinada a executar a aplicação e a outra com a r
 
 As configurações mais gerais das VMs constam no ficheiro `setup.ps1`, enquanto que os detalhes das responsabilidades atribuídas a cada máquina foram colocados nos scripts de provisionamento (`app-provision.sh` e `db-provision.sh`).
 
-![setup_mp2](imagens/mp2_setup.png) !!!!! ATUALIZAR ESTA IMAGEM
+Visão geral do `setup.ps1` nesta fase:
+
+![setup_mp2](imagens/mp2_setup.png) 
 
 ### 4.1.1 Alocação de recursos
 
@@ -1401,16 +1450,17 @@ Foram utilizados dois portos diferentes:
 Este script permite verificar e enviar uma mensagem de confirmação relativamente à execução do processo, incluindo o seu PID.
 
 
-
 ### 4.3 Máquina Virtual da Aplicação
 
 A configuração da VM responsável pela execução da aplicação (multipass-app) foi introduzida no ficheiro `app-provision.sh`.
 
-O script de provisionamento recebe a variável correspondente ao IP da VM multipass-db!!!!!!!!!
-
 #### 4.3.1 Edição do ficheiro application.properties
 
-A alteração do ficheiro `application.properties` de forma a comportar a execução da base de dados como servidor na VM multipass-db foi também automatizada. Para tal, 
+De forma a comportar a execução da base de dados como servidor na VM multipass-db foi também automatizada, criámos um pequeno script dentro do `app-provision.sh`.
+
+Este script automatiza a criação do ficheiro `application.properties` durante o provisionamento, configurando a ligação à base de dados H2 através do endereço IP da base de dados fornecido como argumento pelo `setup.ps1`. 
+
+![app_prop](imagens/app_properties_mp2.png)
 
 #### 4.3.2 Startup Check
 
