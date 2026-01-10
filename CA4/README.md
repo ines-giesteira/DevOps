@@ -484,3 +484,6 @@ __Análise do Processo de Upload__
 - Upload Incremental (Pushed): Apenas duas camadas (as duas primeiras linhas) apresentam o estado Pushed. Estas correspondem exatamente às alterações únicas desta versão.
 
 - Eficiência: Este comportamento demonstra a principal vantagem da arquitetura de contentores: atualizações de software consomem largura de banda e armazenamento mínimos, pois apenas o "delta" (o código que mudou) é transmitido, enquanto o sistema operativo base é aproveitado da cache.
+
+# INSERIR IMAGEM DO DOCKERHUB COM TODAS AS IMAGENS UPLOADED
+
