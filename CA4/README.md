@@ -219,11 +219,11 @@ Após a construção bem-sucedida da imagem, iniciou-se o contentor com o seguin
 docker run --name SpringappV2 -p 8080:8080 springboot:2.0
 ```
 
-![alt text](springappRunV2.png)
+![alt text](imagens/springappRunV2.png)
 
 Após a execução do comando, a aplicação Spring Boot inicializou com sucesso, apresentando os logs de arranque na consola. Dado que o mapeamento de portas foi configurado corretamente, a aplicação ficou imediatamente acessível a partir da máquina anfitriã. Ao navegar para o endereço http://localhost:8080 num browser, foi possível verificar que o serviço estava ativo.
 
-![alt text](restpointSpringRunV2.png)
+![alt text](imagens/restpointSpringRunV2.png)
 
 
 
@@ -237,7 +237,7 @@ Executou-se o seguinte comando para inspecionar a primeira versão:
 ```
 docker history chatgradle:1.0
 ```
-![alt text](dockerhist1.1.png)
+![alt text](imagens/dockerhist1.1.png)
 
 
 
@@ -274,7 +274,7 @@ Nesta etapa, inspecionou-se a imagem construída a partir do artefacto pré-comp
 ```
 docker history springapp:2.0
 ```
-![alt text](dockerhistoryv2.png)
+![alt text](imagens/dockerhistoryv2.png)
 
 Ao contrário da versão anterior, esta imagem apresenta uma estrutura muito mais eficiente e limpa. O tamanho total ronda os 245 MB (uma redução de quase 80% em comparação com os 1.1GB da Versão 1).
 
@@ -320,7 +320,7 @@ O ficheiro de configuração distingue-se pela sua estrutura bipartida, onde cad
 
 Este primeiro estágio atua como um ambiente de desenvolvimento efémero. O seu objetivo é compilar o código, independentemente do tamanho que a imagem atinja.
 
-![alt text](stageBuildSpring-1.png)
+![alt text](imagens/stageBuildSpring-1.png)
 
 __1- Definição do Builder com Alias__
 
@@ -357,7 +357,7 @@ Executa-se o comando ./gradlew build. O Gradle descarrega as dependências da in
 
 Este estágio define a imagem final que será efetivamente utilizada em produção.
 
-![](stage2buildspring.png)
+![stage2](imagens/stage2buildspring.png)
 
 __1- Inicialização do Ambiente Runtime (FROM)__
 
@@ -379,14 +379,14 @@ __8- Execução (EXPOSE & CMD)__
 docker build -f Dockerfile_multistage_springapp --build-arg GIT_USERNAME=$env:GIT_USERNAME --build-arg GIT_TOKEN=$env:GIT_TOKEN -t springapp:3.0 .
  ```
 
- ![alt text](dockerbuildSpringV3.png)
+ ![alt text](imagens/dockerbuildSpringV3.png)
 
 Para instanciar o contentor a partir da imagem criada, executou-se:
 ```
 docker run --name SpringappV3 -p 8080:8080 springapp:3.0
 ```
 
-![alt text](runSpringBootV3.png)
+![alt text](imagens/runSpringBootV3.png)
 
 A aplicação inicializou com sucesso e ficou acessível em http://localhost:8080.
 
@@ -399,7 +399,7 @@ Com a aplicação spring app em execução, abriu-se um novo terminal e executou
 docker stats
 ```
 
-![alt text](dockerstats1.png)
+![alt text](imagens/dockerstats1.png)
 
 
 Análise dos Resultados:
@@ -427,7 +427,7 @@ Antes de manipular as imagens, efetuou-se a autenticação no serviço através 
 ```
 docker login
 ```
-![alt text](dockerLogin-1.png)
+![alt text](imagens/dockerLogin-1.png)
 
 
 
@@ -475,7 +475,7 @@ docker push inesgiesteira1/devops_1252002_1251997:springapp-2.0
 docker push inesgiesteira1/devops_1252002_1251997:springapp-3.0
 ```
 
-![alt text](dockerHub3.png)
+![alt text](imagens/dockerHub3.png)
 
 __Análise do Processo de Upload__
 
