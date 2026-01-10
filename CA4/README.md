@@ -485,6 +485,9 @@ __Análise do Processo de Upload__
 
 - Eficiência: Este comportamento demonstra a principal vantagem da arquitetura de contentores: atualizações de software consomem largura de banda e armazenamento mínimos, pois apenas o "delta" (o código que mudou) é transmitido, enquanto o sistema operativo base é aproveitado da cache.
 
+# INSERIR IMAGEM DO DOCKERHUB COM TODAS AS IMAGENS UPLOADED
+
+
 # Solução Alternativa
 
 A tabela seguinte apresenta algumas das principais alternativas ao Docker, destacando as suas características fundamentais, diferenças arquiteturais e casos de uso mais comuns.
