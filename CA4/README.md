@@ -484,3 +484,76 @@ __Análise do Processo de Upload__
 - Upload Incremental (Pushed): Apenas duas camadas (as duas primeiras linhas) apresentam o estado Pushed. Estas correspondem exatamente às alterações únicas desta versão.
 
 - Eficiência: Este comportamento demonstra a principal vantagem da arquitetura de contentores: atualizações de software consomem largura de banda e armazenamento mínimos, pois apenas o "delta" (o código que mudou) é transmitido, enquanto o sistema operativo base é aproveitado da cache.
+
+# Solução Alternativa
+
+A tabela seguinte apresenta algumas das principais alternativas ao Docker, destacando as suas características fundamentais, diferenças arquiteturais e casos de uso mais comuns.
+
+| Ferramenta        | Tipo / Arquitetura        | Daemon | Rootless | Compatibilidade OCI | Principais Diferenças | Casos de Uso Típicos |
+|-------------------|---------------------------|--------|----------|---------------------|-----------------------|---------------------|
+| **Podman**        | Engine de contentores     | Não    | Sim      | Total               | Arquitetura daemonless, foco em segurança e execução rootless nativa | Ambientes empresariais, sistemas multiutilizador, substituto direto do Docker |
+| **Docker**        | Engine de contentores     | Sim    | Parcial  | Total               | Modelo cliente–servidor com daemon central (`dockerd`) | Desenvolvimento local, CI/CD, ampla adoção e ecossistema maduro |
+| **containerd**    | Runtime de baixo nível    | Sim    | Não      | Total               | Componente interno do Docker e Kubernetes, não orientado ao utilizador final | Infraestrutura Kubernetes, plataformas cloud |
+| **CRI-O**         | Runtime Kubernetes-native | Sim    | Parcial  | Total               | Projetado exclusivamente para Kubernetes, mais leve que Docker | Clusters Kubernetes em produção |
+| **LXC / LXD**     | Contentores de sistema    | Sim    | Parcial  | Não                 | Contentores mais próximos de máquinas virtuais, não focado em OCI | Isolamento de sistemas completos |
+| **Kata Containers** | Contentores + VMs leves | Sim    | Parcial  | Total               | Usa máquinas virtuais leves para maior isolamento | Ambientes de alta segurança |
+
+
+# Podman
+
+## Introdução ao Podman
+O Podman (Pod Manager) é um motor de contentores *open-source*, desenvolvido pela Red Hat, destinado à criação, gestão e execução de contentores e pods em sistemas Linux. Embora apresente uma grande proximidade funcional com o Docker, o Podman distingue-se de forma clara pela sua arquitetura interna e pela filosofia de segurança que adota.
+
+A comparação ou migração entre Docker e Podman assenta essencialmente em três pilares arquiteturais que caracterizam o Podman: **arquitetura daemonless**, **execução rootless** e **adesão rigorosa aos padrões OCI**.
+
+## Arquitetura Daemonless
+A diferença mais marcante entre Docker e Podman reside na ausência de um processo centralizado de fundo (*daemon*).
+
+### Modelo Docker (Cliente–Servidor)
+O Docker segue uma arquitetura cliente–servidor, em que a interface de linha de comandos (CLI) comunica com um serviço de fundo denominado `dockerd`. Este daemon é responsável pela gestão de todos os contentores em execução. Consequentemente, uma falha no daemon representa um *single point of failure*, podendo comprometer simultaneamente todos os contentores sob a sua gestão.
+
+### Modelo Podman (Fork/Exec)
+O Podman comunica diretamente com o registo de imagens, o sistema de armazenamento e o kernel do Linux, recorrendo a *runtimes* compatíveis com a OCI, como o `runc` ou o `crun`. Cada contentor é iniciado como um processo filho (*child process*) do próprio comando Podman. Esta abordagem elimina o ponto único de falha, reduz a sobrecarga do sistema e torna a execução mais transparente ao nível do sistema operativo.
+
+## Execução Rootless (Segurança)
+Por defeito, o daemon do Docker é executado com privilégios de superutilizador (*root*). Isto implica que, caso um contentor seja comprometido e consiga escapar ao seu isolamento (*container breakout*), o atacante poderá obter acesso privilegiado à máquina anfitriã.
+
+O Podman foi concebido desde a sua origem para suportar execução em modo **rootless**. Neste modo, utilizadores sem privilégios administrativos podem criar e executar contentores. Embora o utilizador dentro do contentor possa aparentar ser *root*, no sistema anfitrião os processos são mapeados para um utilizador não privilegiado através de *user namespaces*. Esta abordagem reduz significativamente a superfície de ataque e melhora substancialmente a segurança, sobretudo em ambientes multiutilizador.
+
+## Compatibilidade OCI e “Drop-in Replacement”
+O Podman segue de forma estrita as especificações da **Open Container Initiative (OCI)**, garantindo uma elevada interoperabilidade com o ecossistema de contentorização.
+
+- **Imagens**: o Podman consegue descarregar (*pull*) e executar imagens construídas com Docker, e vice-versa.
+- **Dockerfiles**: a construção de imagens é realizada a partir de Dockerfiles padrão, sem necessidade de alterações.
+- **Interface de comandos**: a CLI do Podman foi desenhada para ser praticamente idêntica à do Docker. Na maioria dos casos, é possível definir um alias (`alias docker=podman`) e reutilizar scripts existentes sem qualquer modificação.
+
+## Composição de Imagens e Camadas (OCI)
+A estrutura interna das imagens em Podman baseia-se integralmente na especificação OCI. Ao contrário do Docker, que utiliza o seu próprio daemon para gerir o processo de *build*, o Podman recorre internamente à ferramenta **Buildah**.
+
+Ao analisar o histórico de uma imagem, observa-se a aplicação do conceito de **Union File System (UnionFS)**:
+
+- **Imutabilidade**: cada instrução do Dockerfile (como `RUN` ou `COPY`) gera uma nova camada imutável, que é empilhada sobre as camadas anteriores.
+- **Compatibilidade binária**: as camadas produzidas pelo Podman são binariamente compatíveis com as do Docker. Assim, decisões de arquitetura (por exemplo, utilizar uma base Ubuntu em vez de Alpine) terão exatamente o mesmo impacto no tamanho final da imagem, independentemente da ferramenta utilizada. Ineficiências resultam do desenho do Dockerfile — como incluir compiladores numa imagem de produção — e não do motor de contentorização.
+
+## Eficiência e Multi-Stage Builds
+A técnica de **Multi-Stage Build** é independente da ferramenta utilizada, constituindo um padrão de boas práticas na construção de imagens. No contexto do Podman, esta abordagem evidencia a capacidade do motor em interpretar e gerir instruções de construção complexas de forma eficiente.
+
+- **Isolamento de contexto**: para o primeiro estágio (*builder*), o Podman cria um contentor temporário onde ocorre a compilação, descartando-o posteriormente.
+- **Otimização de artefactos**: no estágio final (*runtime*), é criado um contentor minimalista, para o qual são copiados apenas os binários ou artefactos necessários.
+- **Segurança**: ao remover código-fonte, ferramentas de controlo de versões e compiladores da imagem final, reduz-se drasticamente a superfície de ataque. Mesmo em caso de comprometimento em produção, o atacante terá recursos limitados para escalar privilégios ou explorar vulnerabilidades adicionais.
+
+## Monitorização de Recursos (cgroups e Kernel)
+A monitorização de recursos no Podman reflete diretamente a sua arquitetura *daemonless*.
+
+- **Docker**: as estatísticas de utilização são recolhidas e reportadas pelo daemon `dockerd`, que atua como intermediário.
+- **Podman**: as métricas são obtidas diretamente a partir do kernel do Linux, através de **control groups (cgroups)**.
+
+Os cgroups permitem isolar, limitar e medir o consumo de recursos como CPU, memória e I/O por grupos de processos. Em modo *rootless*, o Podman utiliza **cgroups v2**, delegando a gestão de recursos a utilizadores não privilegiados. Desta forma, a monitorização reflete o consumo real dos processos no sistema operativo, sem a sobrecarga ou abstração de um serviço de fundo.
+
+## Distribuição e Interoperabilidade (Registry)
+A publicação de imagens em registos remotos, como o Docker Hub, demonstra na prática a interoperabilidade garantida pelo padrão OCI.
+
+- **Agnosticismo do registo**: um registo de contentores é indiferente à ferramenta utilizada para gerar a imagem. A única validação realizada incide sobre a conformidade do manifesto e das camadas com a especificação OCI.
+- **Integridade e assinatura**: durante o processo de *push*, o Podman calcula o *digest* (hash SHA-256) do conteúdo. O facto de esta imagem ser aceite e distribuída pelo Docker Hub comprova a equivalência estrutural dos artefactos gerados.
+- **Partilha de camadas**: a deduplicação de camadas, baseada no hash do conteúdo, funciona de forma idêntica, independentemente da origem da imagem, garantindo eficiência no armazenamento e na transferência de dados.
+
