@@ -1,6 +1,9 @@
 networks:
     spring_network:
 
+volumes:
+    h2_data:
+
 services:
     web:
         image: inesgiesteira1/devops_1252002_1251997:springapp-3.0
@@ -8,15 +11,38 @@ services:
         ports:
             - "8080:8080"
         environment:
-            - GIT_USERNAME=${GIT_USERNAME}
-            - GIT_TOKEN=${GIT_TOKEN}
+            GIT_USERNAME: ${GIT_USERNAME}
+            GIT_TOKEN: ${GIT_TOKEN}
+            SPRING_DATASOURCE_URL: jdbc:h2:tcp://db:1521/home/data/mydb
+            SPRING_DATASOURCE_USERNAME: sa
+            SPRING_DATASOURCE_PASSWORD: ""
+            SPRING_JPA_HIBERNATE_DDL_AUTO: update
+
         networks:
             - spring_network
-    
+        depends_on:
+            db:
+                condition: service_healthy
+
     db:
         image: oscarfonts/h2
         container_name: db_h2
         ports:
-            - "8083:8083"
+            - "1521:1521"
+            - "8083:81"
+        environment:
+            H2_OPTIONS: -ifNotExists
         networks:
             - spring_network
+
+        healthcheck:
+            test: ["CMD-SHELL", "bash -c 'echo > /dev/tcp/localhost/1521'"]
+            interval: 5s
+            timeout: 5s
+            retries: 5
+            start_period: 30s
+        
+        volumes:
+            - h2_data:/data
+
+            
