@@ -672,7 +672,7 @@ Comando executado:
 podman history podman-chat:1.0
 ```
 
-![alt text](imagens/PodmanHistoryChatV1-1.png)
+![alt text](imagens/PodmanHistoryChatV1.png)
 
 
 
@@ -753,9 +753,9 @@ O Dockerfile foi estruturado em dois estágios distintos, identificados claramen
 
 - Estágio 2 (Runtime): Utiliza uma imagem "leve" (eclipse-temurin:jre-alpine) onde apenas se copia o .jar gerado no estágio anterior, descartando todo o resto.
 
-### 4.1 Chat Server
+### 4.1. Chat Server
 
-### 4.2 Spring app
+### 4.2. Spring app
 
 Para construir esta versão, foi necessário passar novamente as credenciais do Git, uma vez que a clonagem ocorre dentro do primeiro estágio do contentor.
 
@@ -773,7 +773,7 @@ Após a conclusão bem-sucedida do processo de multi-stage build, procedeu-se à
 podman run -p 8080:8080 --name podman-spring-v3 podman-spring:3.0
 ```
 
-![alt text](PodmanRunSpringV3.png)
+![alt text](imagens/PodmanRunSpringV3.png)
 
 A Versão 3 representa a solução ideal para este cenário. O processo de compilação foi completamente isolado dentro do ecossistema de contentores, como na V1, ao mesmo tempo que a imagem final se mantém leve, segura e otimizada, tal como na V2. Esta abordagem evidencia plenamente o poder dos Multi-stage Builds no Podman.
 
@@ -820,7 +820,7 @@ A etapa final do ciclo de vida dos contentores consiste na distribuição das im
 
 Antes de enviar as imagens, foi necessário autenticar o cliente Podman junto do registo público.
 
-![alt text](podmanLogin.png)
+![alt text](imagens/podmanLogin.png)
 
 ### 6.2 Tagging e Push
 O processo de publicação de cada versão da imagem envolveu dois passos principais:
