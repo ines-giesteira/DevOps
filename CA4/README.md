@@ -487,6 +487,122 @@ __Análise do Processo de Upload__
 
 # INSERIR IMAGEM DO DOCKERHUB COM TODAS AS IMAGENS UPLOADED
 
+# Parte 2
+Este documento apresenta a análise, design e implementação da Parte 2 da tarefa CA4. O objetivo consiste em criar um ambiente contentorizado para a aplicação Building REST Services with Spring (versão Gradle), utilizando Docker Compose para orquestrar tanto a aplicação web como um servidor de base de dados H2 independente.
+
+__Arquitetura de Contentores__
+
+A solução utiliza dois serviços definidos no docker-compose.yml:
+
+- db (Base de Dados): Executa o servidor H2 em modo TCP. Isto permite que a aplicação se conecte via rede em vez de usar uma base de dados em memória/embutida dentro da aplicação web.
+
+- web (Aplicação Spring Boot): Contém a aplicação compilada. Depende do serviço db para iniciar.
+
+## 1. Docker-compose (Criação dos containers web e db)
+
+
+## 2. Conectividade de Rede e Orquestração de Serviços
+
+Para garantir que a aplicação Spring Boot (`web`) comunica corretamente com a base de dados H2 (`db`) e que a ordem de arranque é respeitada (a aplicação só inicia quando a base de dados está pronta), foram implementadas configurações específicas de rede e verificação de estado (*Health Checks*) no `docker-compose.yml`.
+
+### 2.1. Resolução de Nomes e Conectividade
+Os contentores foram configurados para partilhar a mesma rede definida pelo utilizador (`spring_network`). Isto permite a resolução automática de nomes de host (DNS interno do Docker).
+
+**Rede e Conectividade:** Ambos os serviços (web e db) estão declarados na mesma rede personalizada. Ao partilharem esta rede, o serviço web consegue comunicar com a base de dados utilizando apenas o nome do contentor (db_h2), sem necessidade de endereços IP fixos.
+
+![alt text](imagens/network.png)
+
+
+**Configuração:** O serviço web utiliza variáveis de ambiente para definir os parâmetros de conexão à base de dados. Isto inclui o URL de acesso (que aponta para o hostname db_h2), bem como as credenciais de autenticação (utilizador e palavra-passe).
+
+![alt text](imagens/confSpring.png)
+
+### 2.2. Health Check e Ordem de Arranque
+
+No serviço web, a diretiva `depends_on` foi configurada para aguardar explicitamente pela condição service_healthy.
+
+![alt text](imagens/dependsOn.png)
+
+Isto garante que o Spring Boot não tenta iniciar a ligação JDBC antes de o servidor H2 estar efetivamente operacional.
+
+Porém, por defeito, o `depends_on` do Docker Compose apenas espera que o contentor inicie, mas não verifica se a aplicação dentro dele está pronta para aceitar conexões. Para resolver isto, implementou-se um mecanismo de Health Check.
+
+![alt text](imagens/healthcheck.png)
+
+A configuração do health check foi desenhada para garantir que a base de dados tem tempo suficiente para inicializar antes de receber conexões. Abaixo detalham-se os parâmetros utilizados:
+
+__Comando de Teste (test):__ Utiliza-se bash -c 'echo > /dev/tcp/localhost/1521' para tentar abrir uma conexão TCP na porta do H2.
+Esta abordagem foi escolhida por ser leve e funcionar em imagens minimalistas que não possuem ferramentas como curl ou ping.
+
+__Frequência e Timeout (interval / timeout):__ O teste é executado a cada 5 segundos, com um tempo limite de resposta também de 5 segundos. Isto garante uma deteção rápida do estado do serviço sem sobrecarregar o sistema.
+
+__Tolerância a Falhas (retries):__ Definido em 5 tentativas. O contentor só é marcado como unhealthy após 5 falhas consecutivas. 
+
+Para verificar o estado, utiliza-se o comando para listar os contentores ativos e verificar o seu estado de saúde:
+
+```
+docker ps
+```
+
+![alt text](imagens/dockerPSHEALTHCHECK.png)
+
+Posteriormente, executou-se o comando para iniciar os serviços definidos no ficheiro compose:
+```
+docker compose up
+```
+![alt text](imagens/dockerComposeHealthCheck.png)
+
+## 3. 
+
+## 4. Configuração com Variáveis de Ambiente
+Para aumentar a segurança e a flexibilidade da solução, evitou-se o uso de valores "hardcoded" (fixos) no ficheiro docker-compose.yml. Em vez disso, utilizou-se a funcionalidade de substituição de variáveis de ambiente do Docker Compose.
+
+Isto permite configurar portas, credenciais e nomes de base de dados sem alterar o código do manifesto.
+
+### 4.1. Ficheiro .env
+
+Foi criado um ficheiro .env na raiz do projeto para armazenar os valores reais. O Docker Compose lê automaticamente este ficheiro para preencher as variáveis.
+
+![alt text](imagens/ENV.png)
+
+
+### 4.2. Injeção no Docker Compose
+No docker-compose.yml, os valores são referenciados utilizando a sintaxe ${NOME_VARIAVEL}. As principais configurações parametrizadas foram:
+
+__Credenciais da Base de Dados:__ O utilizador, a palavra-passe e o nome da base de dados são injetados diretamente nas variáveis de ambiente do Spring Boot (SPRING_DATASOURCE_...) .
+
+![alt text](imagens/env1.png)
+
+__Mapeamento de Portas:__ As portas expostas no host (SERVER_PORT e H2_TCP_PORT) podem ser alteradas sem modificar a imagem.
+
+![alt text](imagens/env2.png)
+
+
+Ao executar o comando `docker compose up`, a ferramenta carrega automaticamente as variáveis definidas e instancia os serviços web e db com as configurações consolidadas.
+
+![alt text](imagens/dockercomposeEnvironment.png)
+
+## 5. Docker Hub
+
+De acordo com os requisitos do trabalho, todas as imagens utilizadas na solução devem ser publicadas no Docker Hub . A gestão das imagens foi realizada da seguinte forma:
+
+`Imagem Web (springapp-3.0):` Esta imagem já se encontrava alojada no repositório do grupo no Docker Hub (criada e enviada na etapa anterior). No ficheiro docker-compose.yml, o serviço web foi configurado para fazer o pull direto desta imagem existente: `image: inesgiesteira1/devops_1252002_1251997:springapp-3.0`
+
+`Imagem Base de Dados (h2-db-compose):` Inicialmente, utilizou-se a imagem oficial oscarfonts/h2 localmente. Para cumprir o requisito de alojar a imagem da base de dados no repositório do grupo , foi necessário criar uma nova tag a partir da imagem oficial e enviá-la para o Docker Hub.
+
+Executaram-se os seguintes comandos para "re-etiquetar" a imagem oficial com o nome do repositório do grupo e enviá-la:
+
+```
+docker tag oscarfonts/h2 inesgiesteira1/devops_1252002_1251997:h2-db-compose
+
+docker push inesgiesteira1/devops_1252002_1251997:h2-db-compose
+```
+
+![alt text](imagens/dockerHubDB.png)
+
+Com este passo, ambas as imagens necessárias para executar o ambiente (web e db) ficaram disponíveis centralmente no Docker Hub.
+
+
 
 # Solução Alternativa
 
@@ -553,15 +669,17 @@ A monitorização de recursos no Podman reflete diretamente a sua arquitetura *d
 
 Os cgroups permitem isolar, limitar e medir o consumo de recursos como CPU, memória e I/O por grupos de processos. Em modo *rootless*, o Podman utiliza **cgroups v2**, delegando a gestão de recursos a utilizadores não privilegiados. Desta forma, a monitorização reflete o consumo real dos processos no sistema operativo, sem a sobrecarga ou abstração de um serviço de fundo.
 
-## Distribuição e Interoperabilidade (Registry)
-A publicação de imagens em registos remotos, como o Docker Hub, demonstra na prática a interoperabilidade garantida pelo padrão OCI.
+## Interoperabilidade OCI e Integração com Docker Hub
+A distribuição de contentores fundamenta-se na estrita adesão à especificação da Open Container Initiative (OCI). O Podman demonstra essa conformidade ao tratar registos remotos, como o Docker Hub (docker.io), como endpoints padrão, garantindo total interoperabilidade nas seguintes vertentes:
 
-- **Agnosticismo do registo**: um registo de contentores é indiferente à ferramenta utilizada para gerar a imagem. A única validação realizada incide sobre a conformidade do manifesto e das camadas com a especificação OCI.
-- **Integridade e assinatura**: durante o processo de *push*, o Podman calcula o *digest* (hash SHA-256) do conteúdo. O facto de esta imagem ser aceite e distribuída pelo Docker Hub comprova a equivalência estrutural dos artefactos gerados.
-- **Partilha de camadas**: a deduplicação de camadas, baseada no hash do conteúdo, funciona de forma idêntica, independentemente da origem da imagem, garantindo eficiência no armazenamento e na transferência de dados.
+__1. Neutralidade e Estrutura:__ O registo valida apenas a conformidade do manifesto e das camadas OCI, sendo agnóstico à ferramenta de build. Imagens geradas pelo Podman são estruturalmente idênticas às do Docker, permitindo operações de push e pull diretas sem conversão.
 
+__2. Integridade e Eficiência:__ Mecanismos como o cálculo de digests (SHA-256) e a deduplicação de camadas funcionam de forma nativa, assegurando a integridade dos artefactos e a eficiência na transferência de dados.
 
-# PODMAN & DCOKERHUB
+__Compatibilidade Operacional__ 
+
+Para além da compatibilidade ao nível da imagem, a CLI do Podman funciona como um drop-in replacement do Docker. A manutenção da sintaxe de comandos (build, run, push) e a configuração do alias alias docker=podman possibilitam a reutilização integral dos scripts de automação da primeira fase do projeto. Conclui-se, assim, que o Podman satisfaz plenamente os requisitos de publicação no Docker Hub, mantendo as suas diferenças arquiteturais transparentes para o utilizador e para o ecossistema.
+
 
 # Parte 1
 
@@ -811,7 +929,6 @@ __I/O de Disco (Block I/O)__
 O valor de 94,21 kB de escrita acumulada corresponde à criação inicial de ficheiros de log e arquivos temporários da base de dados. Não se observa atividade contínua de escrita intensiva, indicando um padrão de I/O controlado e eficiente.
 
 
-
 ## 6. Docker Hub
 
 A etapa final do ciclo de vida dos contentores consiste na distribuição das imagens. Sendo o Podman compatível com a especificação OCI (Open Container Initiative), este consegue interagir nativamente com registos externos, como o Docker Hub.
@@ -852,7 +969,5 @@ podman tag podman-spring:3.0 docker.io/inesgiesteira1/devops_1252002_1251997:pod
 
 podman push docker.io/inesgiesteira1/devops_1252002_1251997:podman-spring-3.0
 ```
-
-
 
 Após a execução destes comandos, as três versões das imagens ficaram disponíveis no repositório público, permitindo o seu descarregamento (pull) em qualquer máquina com um runtime OCI compatível.
