@@ -560,3 +560,299 @@ A publicação de imagens em registos remotos, como o Docker Hub, demonstra na p
 - **Integridade e assinatura**: durante o processo de *push*, o Podman calcula o *digest* (hash SHA-256) do conteúdo. O facto de esta imagem ser aceite e distribuída pelo Docker Hub comprova a equivalência estrutural dos artefactos gerados.
 - **Partilha de camadas**: a deduplicação de camadas, baseada no hash do conteúdo, funciona de forma idêntica, independentemente da origem da imagem, garantindo eficiência no armazenamento e na transferência de dados.
 
+
+# PODMAN & DCOKERHUB
+
+# Parte 1
+
+## 1. Configuração do Ambiente
+Ao contrário do Linux, onde o Podman corre nativamente, em ambientes Windows/MacOS o Podman requer uma máquina virtual leve (baseada em QEMU ou WSL2) para executar os contentores Linux.
+
+De forma a executar a inicialização do Podman Machine, foram executados os seguintes comandos para preparar o ambiente de virtualização:
+
+```
+podman machine init
+podman machine start
+```
+
+- `podman machine init`: Este comando cria e configura a máquina virtual Linux necessária para o Podman funcionar.
+
+- `podman machine start`: Inicializa o serviço de virtualização, estabelece a ligação entre o comando podman (o cliente) que executas no Powershell e o serviço que corre dentro dessa VM, e prepara o socket da API para receber instruções (como build, run, etc.).
+
+![alt text](imagens/podmanMachine.png)
+
+
+
+## 2. Implementação e Construção de Imagens
+
+Uma das principais vantagens identificadas na utilização do Podman é a sua compatibilidade nativa com a sintaxe de definições de contentores existente. Para esta implementação, foram reutilizados integralmente os Dockerfiles originais da solução base (Docker).
+
+Não foi necessária qualquer refatorização ou alteração nos ficheiros de definição das imagens. O Podman interpretou as instruções de build (FROM, RUN, COPY, etc.) exatamente da mesma forma que o Docker daemon, o que valida a portabilidade da solução entre diferentes runtimes OCI (Open Container Initiative).
+
+### 2.1. Versão 1: Chat Server (Build In-Container)
+Não foi necessária qualquer refatorização nem alteração nos ficheiros de definição das imagens. O Podman interpretou as instruções de construção (FROM, RUN, COPY, entre outras) de forma idêntica ao Docker daemon, o que comprova a portabilidade da solução entre diferentes runtimes compatíveis com a norma OCI (Open Container Initiative).
+
+Foram executados os seguintes comandos:
+```
+podman build -f Dockerfile_chatserver --build-arg GIT_USERNAME=$env:GIT_USERNAME --build-arg GIT_TOKEN=$env:GIT_TOKEN -t podman-chat:1.0 .
+```
+Este comando instrui o Podman a construir uma nova imagem OCI (Open Container Initiative) com base nas instruções definidas no ficheiro especificado.
+
+__Descrição dos parâmetros:__
+
+- `podman build` : O comando base para construir uma imagem OCI (Open Container Initiative) a partir de um Dockerfile.
+
+
+- `-f Dockerfile_chatserver`: Especifica explicitamente o ficheiro Dockerfile a utilizar. 
+
+- `--build-arg GIT_USERNAME=$env:GIT_USERNAME`: Define uma variável de ambiente de tempo de construção (build-time variable), cujo valor é obtido a partir das variáveis de ambiente do terminal PowerShell.
+
+- `--build-arg GIT_TOKEN=$env:GIT_TOKEN`: Funciona de forma análoga ao argumento anterior.
+
+- `-t podman-chat:1.0`: Atribui uma tag à imagem gerada, composta por um nome (podman-chat) e uma versão (1.0). 
+
+- `. (ponto final)`: Define o contexto de construção (build context). O ponto indica que o Podman deve utilizar a diretoria atual como contexto, onde se encontra o Dockerfile.
+
+![alt text](imagens/podmanBuildChat.png)
+
+```
+podman run -t -p 59001:59001 --name podman-chat-v1 podman-chat:1.0
+```
+Este comando cria e inicia uma instância de contentor com base na imagem construída no passo anterior.
+
+__Descrição dos parâmetros:__
+
+- `podman run`: Comando utilizado para criar e arrancar um novo contentor a partir de uma imagem existente.
+
+- `-t (TTY)`: Aloca um pseudo-terminal ao contentor. Esta opção é útil para garantir que a saída de logs da aplicação Java é corretamente formatada na consola, bem como para assegurar que o processo principal se mantém ativo em determinados contextos de execução.
+
+- `p 59001:59001`: Define o mapeamento de portos (port mapping), estabelecendo a ligação entre um porto da máquina anfitriã (host) e um porto no interior do contentor.
+
+- `--name podman-chat-v1`: Atribui um nome explícito ao contentor em execução. Na ausência desta opção, o Podman atribui automaticamente um nome aleatório.
+
+- `podman-chat:1.0`: Especifica a imagem utilizada para instanciar o contentor, correspondendo à imagem criada na fase de construção.
+
+![alt text](imagens/podmanRunChatv2.png)
+
+### 2.2 
+
+### 2.3
+
+### 2.4. Versão 2: Spring Boot App (Build no Host)
+
+Nesta versão, o artefacto .jar foi previamente compilado na máquina local (host). O Dockerfile, mantido inalterado relativamente à versão utilizada com Docker, instrui o Podman a copiar o ficheiro já compilado para a imagem base. Para garantir que a versão mais recente do artefacto é efetivamente incorporada na imagem, foi utilizada a flag `--no-cache`, forçando a execução de todas as etapas do processo de build.
+
+```
+podman build --no-cache -f Dockerfile_springboot -t podman-spring:2.0 .
+```
+
+Este comando constrói a imagem do contentor ignorando qualquer camada previamente armazenada em cache, assegurando que o ficheiro .jar copiado corresponde à versão mais recente gerada no host.
+
+![alt text](imagens/PodmanBuildSpringV2.png)
+
+```
+podman run -t -p 8080:8080 --name podman-spring-v2 podman-spring:2.0
+```
+
+Este comando cria e inicia um contentor a partir da imagem construída, mapeando o porto 8080 da máquina anfitriã para o porto 8080 no interior do contentor, permitindo o acesso à aplicação Spring Boot a partir do host.
+
+![alt text](imagens/PodmanRunSpringV2.png)
+
+
+## 3. Análise de Camadas (History)
+
+Para verificar a integridade e a conformidade da estrutura das imagens geradas pelo Podman face ao comportamento esperado, recorreu-se ao comando `history`. Este comando permitiu confirmar que as camadas definidas no Dockerfile foram efetivamente criadas e organizadas corretamente, validando a correspondência entre as instruções de build e a estrutura final da imagem.
+
+### 3.1 Versão 1: Chat Server
+
+Para compreender o impacto da estratégia "Build In-Container" no tamanho final da imagem, executou-se o comando de histórico na imagem gerada (podman-chat:1.0).
+
+Comando executado:
+```
+podman history podman-chat:1.0
+```
+
+![alt text](imagens/PodmanHistoryChatV1-1.png)
+
+
+
+A análise detalhada do histórico da imagem permite identificar claramente as principais fontes de consumo de espaço em disco, bem como compreender o impacto de cada instrução do Dockerfile na dimensão final da imagem.
+
+__Output:__
+
+__1- Camada de Dependências de Desenvolvimento (~706 MB)__
+
+**Comando:**
+`RUN apt-get update && apt-get install ...`
+
+**Análise:**
+Esta é a camada mais pesada da imagem, representando mais de 700 MB. O seu tamanho resulta da instalação do JDK completo, que inclui não só o ambiente de execução Java (JRE), mas também o compilador `javac`, ferramentas de depuração e bibliotecas de desenvolvimento. Adicionalmente, são instalados o Git e várias dependências do sistema operativo associadas. Em contexto de produção, estes componentes são desnecessários, mas permanecem incluídos na imagem final.
+
+__2- Camada de Compilação e Cache (~167 MB)__
+
+**Comando:**
+`RUN ... ./gradlew build` (visível nas camadas intermédias)
+
+**Análise:**
+Esta camada contém não apenas o artefacto final compilado (`.jar`), mas também todos os ficheiros temporários gerados pelo Gradle, bem como as dependências descarregadas para a cache interna (`~/.gradle`). Como estas informações não são removidas após o processo de build, acabam por persistir na imagem final, apesar de serem necessárias apenas durante a fase de compilação.
+
+__3- Camada de Código Fonte (~119 MB)__
+
+**Comando:**
+`git clone ...`
+
+**Análise:**
+A clonagem do repositório adiciona cerca de 119 MB à imagem, incluindo todo o código-fonte (`.java`) e o histórico completo de versões armazenado no diretório oculto `.git`. Para a execução da aplicação, apenas o bytecode compilado é necessário, tornando esta camada redundante e potencialmente problemática do ponto de vista de segurança.
+
+__4- Imagem Base (~80,4 MB)__
+
+**Comando:**
+`ADD file:...` (camada da imagem Ubuntu)
+
+**Análise:**
+A utilização da imagem base `ubuntu:22.04` contribui com cerca de 80 MB. Embora não seja o principal fator de crescimento, trata-se de uma base significativamente mais pesada do que alternativas minimalistas, como o Alpine Linux, cujo tamanho ronda os 5 MB.
+
+
+### 3.2. Versão 1: Spring boot
+
+### 3.3. Versão 2: Chat Server
+
+### 3.4. Versão 2: Spring boot
+Para validar a eficiência desta abordagem, analisou-se a composição da imagem através do comando de histórico.
+```
+podman history podman-spring:2.0
+```
+
+![alt text](imagens/PodmanHistorySpringV2.png)
+
+__Output:__
+
+__1- Camada de Aplicação (~59.5 MB):__
+
+Identifica-se claramente a camada criada pelo comando COPY, que ocupa 59.5 MB.
+
+Ao contrário da Versão 1, esta camada contém exclusivamente o binário final da aplicação (.jar). Não existem vestígios de código-fonte, histórico do Git ou caches do Gradle, o que confirma a eficácia da separação entre as fases de build e de runtime
+
+__2- Camada de Runtime Java (~140 MB):__
+
+A imagem base eclipse-temurin introduz o ambiente de execução Java necessário à aplicação.
+
+Embora esta camada apresente ainda um peso considerável (cerca de 140 MB), corresponde estritamente ao runtime exigido para a execução da aplicação, sem incluir compiladores ou ferramentas de desenvolvimento, representando uma melhoria significativa face à utilização do JDK completo.
+
+__3- Sistema Operativo Minimalista:__
+
+As camadas de base associadas ao Alpine Linux, visíveis no fundo do histórico, apresentam um impacto residual no tamanho final da imagem, totalizando menos de 10 MB. Este valor contrasta de forma expressiva com os cerca de 80 MB introduzidos pela base ubuntu:22.04 na versão anterior.
+
+## 4. Implementação Multi-Stage Build (Versão 3)
+
+A terceira versão implementa a estratégia de Multi-stage Build. Esta abordagem combina a autonomia da Versão 1 (o contentor compila o seu próprio código) com a eficiência da Versão 2 (a imagem final é pequena), resolvendo o dilema apresentado na secção anterior.
+
+O Dockerfile foi estruturado em dois estágios distintos, identificados claramente nos logs de execução do Podman:
+
+- Estágio 1 (Builder): Utiliza uma imagem "pesada" (ubuntu:22.04) com todas as ferramentas de desenvolvimento para clonar o repositório e compilar o código fonte.
+
+- Estágio 2 (Runtime): Utiliza uma imagem "leve" (eclipse-temurin:jre-alpine) onde apenas se copia o .jar gerado no estágio anterior, descartando todo o resto.
+
+### 4.1 Chat Server
+
+### 4.2 Spring app
+
+Para construir esta versão, foi necessário passar novamente as credenciais do Git, uma vez que a clonagem ocorre dentro do primeiro estágio do contentor.
+
+```
+podman build -f Dockerfile_multistage_springapp --build-arg GIT_USERNAME=$env:GIT_USERNAME --build-arg GIT_TOKEN=$env:GIT_TOKEN -t podman-spring:3.0 .
+```
+
+![alt text](imagens/PodmanBuildSpringV3.png)
+
+Embora este processo de *build* seja inerentemente pesado e demorado, devido à instalação de múltiplas dependências, todas as camadas visíveis nesta imagem (do passo 1 ao 18) pertencem exclusivamente ao estágio **builder**. No final do processo, o Podman descarta esta imagem intermédia e preserva apenas a imagem resultante do segundo estágio, que contém unicamente o artefacto final (`.jar`). Como consequência, obtém-se uma imagem final significativamente mais reduzida, com dimensões comparáveis às observadas na **Versão 2**.
+
+Após a conclusão bem-sucedida do processo de multi-stage build, procedeu-se à execução do contentor para validar se o artefacto gerado (.jar) foi corretamente transportado para a imagem final e se o ambiente de execução (JRE Alpine) é funcional.
+
+```
+podman run -p 8080:8080 --name podman-spring-v3 podman-spring:3.0
+```
+
+![alt text](PodmanRunSpringV3.png)
+
+A Versão 3 representa a solução ideal para este cenário. O processo de compilação foi completamente isolado dentro do ecossistema de contentores, como na V1, ao mesmo tempo que a imagem final se mantém leve, segura e otimizada, tal como na V2. Esta abordagem evidencia plenamente o poder dos Multi-stage Builds no Podman.
+
+## 5 - Monitorização de Recursos em Tempo Real
+Para validar a performance da solução otimizada (Versão 3), utilizou-se o comando podman stats. Esta ferramenta permite visualizar um stream contínuo de métricas de telemetria do contentor (CPU, Memória, Rede e Disco).
+```
+podman stats
+```
+
+### 5.1. Chat Server
+
+### 5.2 Spring app
+
+![](imagens/podmanStats.png)
+
+A partir dos logs de execução do contentor podman-spring-v3, foi possível traçar o perfil de consumo da aplicação Spring Boot:
+
+__CPU Atual vs. CPU Médio__ 
+
+Observa-se uma discrepância significativa entre o CPU % atual (0,38%) e o AVG CPU % (80,66%).
+O valor atual indica que o contentor está praticamente em idle, consumindo menos de 1% do processador neste instante.
+
+A média elevada revela que os primeiros segundos de execução foram intensivos, devido ao arranque da JVM e à inicialização do contexto do Spring Boot, “puxando” a média para cima.
+
+__Eficiência de Memória__
+
+O contentor utiliza 230,1 MB de RAM, representando apenas 5,69% do limite disponível de 4 GB. Isto demonstra que a imagem baseada em Alpine é leve, permitindo a execução de múltiplas réplicas do serviço no mesmo host sem sobrecarregar a memória.
+
+__Estabilidade de Threads (PIDs)__
+
+O número fixo de 45 PIDs indica que a aplicação estabilizou corretamente as suas threads de execução — incluindo Tomcat, gestão de memória e base de dados H2 — e não apresenta processos “zombie” ou descontrolados.
+
+__I/O de Disco (Block I/O)__
+
+O valor de 94,21 kB de escrita acumulada corresponde à criação inicial de ficheiros de log e arquivos temporários da base de dados. Não se observa atividade contínua de escrita intensiva, indicando um padrão de I/O controlado e eficiente.
+
+
+
+## 6. Docker Hub
+
+A etapa final do ciclo de vida dos contentores consiste na distribuição das imagens. Sendo o Podman compatível com a especificação OCI (Open Container Initiative), este consegue interagir nativamente com registos externos, como o Docker Hub.
+
+### 6.1. Autenticação
+
+Antes de enviar as imagens, foi necessário autenticar o cliente Podman junto do registo público.
+
+![alt text](podmanLogin.png)
+
+### 6.2 Tagging e Push
+O processo de publicação de cada versão da imagem envolveu dois passos principais:
+
+- __Tag:__ Criar um alias da imagem local que inclua o caminho completo do repositório remoto, facilitando a identificação e organização das versões.
+
+- __Push:__ Enviar as camadas da imagem para o repositório na cloud, tornando a imagem disponível para outros ambientes ou utilizadores.
+
+__Versão 1:__
+
+```
+podman tag podman-chat:1.0 docker.io/inesgiesteira1/devops_1252002_1251997:podman-chat-1.0
+
+podman push docker.io/inesgiesteira1/devops_1252002_1251997:podman-chat-1.0
+```
+
+__Versão 2:__
+
+```
+podman tag podman-spring:2.0 docker.io/inesgiesteira1/devops_1252002_1251997:podman-spring-2.0
+
+podman push docker.io/inesgiesteira1/devops_1252002_1251997:podman-spring-2.0
+```
+
+__Versão 3:__
+
+```
+podman tag podman-spring:3.0 docker.io/inesgiesteira1/devops_1252002_1251997:podman-spring-3.0
+
+podman push docker.io/inesgiesteira1/devops_1252002_1251997:podman-spring-3.0
+```
+
+
+
+Após a execução destes comandos, as três versões das imagens ficaram disponíveis no repositório público, permitindo o seu descarregamento (pull) em qualquer máquina com um runtime OCI compatível.
