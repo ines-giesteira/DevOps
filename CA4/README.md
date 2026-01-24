@@ -674,88 +674,6 @@ A distribuição de contentores fundamenta-se na estrita adesão à especificaç
 
 __1. Neutralidade e Estrutura:__ O registo valida apenas a conformidade do manifesto e das camadas OCI, sendo agnóstico à ferramenta de build. Imagens geradas pelo Podman são estruturalmente idênticas às do Docker, permitindo operações de push e pull diretas sem conversão.
 
-<<<<<<< HEAD
-# Parte 2
-
-Para orquestrar os contentores (serviços web e db) de forma análoga ao Docker Compose, utilizamos a ferramenta podman-compose. Esta ferramenta baseada em Python atua como um intermediário, permitindo utilizar as especificações padrão do ficheiro docker-compose.yml existente, mas executando as ações através de comandos Podman em vez de Docker.
-
-## 1. Pré-requisitos
-
-Antes de configurar a orquestração, o sistema anfitrião deve ter:
-
-- Podman Engine instalado e em execução (o motor que corre os contentores).
-
-- Python 3 instalado (necessário para gerir o pacote de compose).
-
-## 2. Instalação do Podman Compose
-Visto que o podman-compose é um script Python, utilizamos o gestor de pacotes pip para a instalação manual. Esta abordagem é universal e funciona mesmo quando gestores como o winget não estão disponíveis.
-
-Passos para instalação:
-
-- Abrir o terminal (PowerShell ou Command Prompt).
-
-- Executar o seguinte comando para instalar o pacote podman-compose através do Python:
-
-```
-python -m pip install podman-compose
-```
-
-## 3. Execução e Validação da Solução Alternativa
-
-Nesta implementação, tiramos partido da compatibilidade do podman-compose com as especificações da OCI. Por conseguinte, utilizamos exatamente o mesmo ficheiro `docker-compose.yml` definido na solução principal (Parte 2 com Docker).
-
-Visto que a definição dos serviços (web e db), redes, volumes e variáveis de ambiente já foi explicada detalhadamente na secção anterior deste relatório, não iremos repetir a análise técnica desses componentes. O foco desta secção é demonstrar a capacidade da ferramenta alternativa em orquestrar a infraestrutura já existente.
-
-## 4. Orquestração de Serviços com Podman Compose
-
-Conforme demonstrado na evidência do ficheiro de configuração (compose.yaml), foi possível reutilizar a definição de serviços criada originalmente para Docker sem qualquer alteração sintática.
-
-Mantivemos a definição dos serviços web (Spring Boot) e db (H2 Database).
-
-As portas (8080:8080 e 8083:8083), as redes (spring_network) e as variáveis de ambiente foram interpretadas corretamente pelo Podman.
-
-![alt text](imagens/podmancompose1.png)
-
-A orquestração foi iniciada através do comando:
-
-```
-python -m podman_compose up --build
-```
-
-A análise dos logs de saída confirma o sucesso da implementação alternativa:
-
-__1. Arranque da Base de Dados:__ O serviço db iniciou corretamente o servidor TCP no IP interno 10.89.0.3 (atribuído pela rede CNI do Podman), ficando pronto para aceitar conexões.
-
-__2. Arranque da Aplicação Web:__ O log apresenta o banner característico do "Spring", indicando que o contentor web (baseado na imagem inesgiesteira1/...) foi instanciado e o contexto do Spring Boot (v4.0.0) foi carregado com sucesso.
-
-![alt text](imagens/PODMANBUILD1.png)
-
-
-## 6. Verificação da Persistência de Dados (Volumes)
-
-Para cumprir o requisito de manter os dados da base de dados salvaguardados fora do sistema de ficheiros do contentor (garantindo que sobrevivem a reinícios), utilizámos a gestão de volumes do Podman.
-
-![alt text](imagens/dockerCOMPOSE2.png)
-
-![alt text](imagens/PODMANcompose2.png)
-
-Conforme visível na definição do serviço db no ficheiro compose.yaml, foi declarado um volume nomeado (h2_data) mapeado para a diretoria interna /data do contentor H2. O Podman encarrega-se de gerir este armazenamento no host.
-
-Para validar que o mecanismo está a funcionar corretamente no Podman, realizámos o seguinte fluxo de teste:
-
-__1. Inserção de Dados:__ Com os contentores em execução, utilizámos o Postman para efetuar um pedido POST à API, criando um novo funcionário ("John Smith") na base de dados.
-
-![alt text](imagens/podmanBuild2vol.png)
-
-![alt text](imagens/postmanPEDIDOPODMAN.png)
-
-__2.Ciclo de Reinício:__ Simulámos o reinício do ambiente (parando e arrancando novamente os contentores com podman-compose), o que limparia quaisquer dados em memória.
-
-__3. Verificação de Integridade:__ Após o reinício, acedeu-se ao endpoint http://localhost:8080/employees para listar todos os registos. Tal como demonstrado na evidência, a resposta JSON incluiu os dados criados anteriormente, provando que o volume manteve a informação intacta entre execuções.
-
-
-![alt text](imagens/persistenciaDADOSPODMAN.png)
-=======
 __2. Integridade e Eficiência:__ Mecanismos como o cálculo de digests (SHA-256) e a deduplicação de camadas funcionam de forma nativa, assegurando a integridade dos artefactos e a eficiência na transferência de dados.
 
 __Compatibilidade Operacional__ 
@@ -1053,4 +971,84 @@ podman push docker.io/inesgiesteira1/devops_1252002_1251997:podman-spring-3.0
 ```
 
 Após a execução destes comandos, as três versões das imagens ficaram disponíveis no repositório público, permitindo o seu descarregamento (pull) em qualquer máquina com um runtime OCI compatível.
->>>>>>> da0e44407822e5da556a54a5ef57bc298e1fb1d2
+
+# Parte 2
+
+Para orquestrar os contentores (serviços web e db) de forma análoga ao Docker Compose, utilizamos a ferramenta podman-compose. Esta ferramenta baseada em Python atua como um intermediário, permitindo utilizar as especificações padrão do ficheiro docker-compose.yml existente, mas executando as ações através de comandos Podman em vez de Docker.
+
+## 1. Pré-requisitos
+
+Antes de configurar a orquestração, o sistema anfitrião deve ter:
+
+- Podman Engine instalado e em execução (o motor que corre os contentores).
+
+- Python 3 instalado (necessário para gerir o pacote de compose).
+
+## 2. Instalação do Podman Compose
+Visto que o podman-compose é um script Python, utilizamos o gestor de pacotes pip para a instalação manual. Esta abordagem é universal e funciona mesmo quando gestores como o winget não estão disponíveis.
+
+Passos para instalação:
+
+- Abrir o terminal (PowerShell ou Command Prompt).
+
+- Executar o seguinte comando para instalar o pacote podman-compose através do Python:
+
+```
+python -m pip install podman-compose
+```
+
+## 3. Execução e Validação da Solução Alternativa
+
+Nesta implementação, tiramos partido da compatibilidade do podman-compose com as especificações da OCI. Por conseguinte, utilizamos exatamente o mesmo ficheiro `docker-compose.yml` definido na solução principal (Parte 2 com Docker).
+
+Visto que a definição dos serviços (web e db), redes, volumes e variáveis de ambiente já foi explicada detalhadamente na secção anterior deste relatório, não iremos repetir a análise técnica desses componentes. O foco desta secção é demonstrar a capacidade da ferramenta alternativa em orquestrar a infraestrutura já existente.
+
+## 4. Orquestração de Serviços com Podman Compose
+
+Conforme demonstrado na evidência do ficheiro de configuração (compose.yaml), foi possível reutilizar a definição de serviços criada originalmente para Docker sem qualquer alteração sintática.
+
+Mantivemos a definição dos serviços web (Spring Boot) e db (H2 Database).
+
+As portas (8080:8080 e 8083:8083), as redes (spring_network) e as variáveis de ambiente foram interpretadas corretamente pelo Podman.
+
+![alt text](imagens/podmancompose1.png)
+
+A orquestração foi iniciada através do comando:
+
+```
+python -m podman_compose up --build
+```
+
+A análise dos logs de saída confirma o sucesso da implementação alternativa:
+
+__1. Arranque da Base de Dados:__ O serviço db iniciou corretamente o servidor TCP no IP interno 10.89.0.3 (atribuído pela rede CNI do Podman), ficando pronto para aceitar conexões.
+
+__2. Arranque da Aplicação Web:__ O log apresenta o banner característico do "Spring", indicando que o contentor web (baseado na imagem inesgiesteira1/...) foi instanciado e o contexto do Spring Boot (v4.0.0) foi carregado com sucesso.
+
+![alt text](imagens/PODMANBUILD1.png)
+
+
+## 6. Verificação da Persistência de Dados (Volumes)
+
+Para cumprir o requisito de manter os dados da base de dados salvaguardados fora do sistema de ficheiros do contentor (garantindo que sobrevivem a reinícios), utilizámos a gestão de volumes do Podman.
+
+![alt text](imagens/dockerCOMPOSE2.png)
+
+![alt text](imagens/PODMANcompose2.png)
+
+Conforme visível na definição do serviço db no ficheiro compose.yaml, foi declarado um volume nomeado (h2_data) mapeado para a diretoria interna /data do contentor H2. O Podman encarrega-se de gerir este armazenamento no host.
+
+Para validar que o mecanismo está a funcionar corretamente no Podman, realizámos o seguinte fluxo de teste:
+
+__1. Inserção de Dados:__ Com os contentores em execução, utilizámos o Postman para efetuar um pedido POST à API, criando um novo funcionário ("John Smith") na base de dados.
+
+![alt text](imagens/podmanBuild2vol.png)
+
+![alt text](imagens/postmanPEDIDOPODMAN.png)
+
+__2.Ciclo de Reinício:__ Simulámos o reinício do ambiente (parando e arrancando novamente os contentores com podman-compose), o que limparia quaisquer dados em memória.
+
+__3. Verificação de Integridade:__ Após o reinício, acedeu-se ao endpoint http://localhost:8080/employees para listar todos os registos. Tal como demonstrado na evidência, a resposta JSON incluiu os dados criados anteriormente, provando que o volume manteve a informação intacta entre execuções.
+
+
+![alt text](imagens/persistenciaDADOSPODMAN.png)
