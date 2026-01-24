@@ -2,7 +2,8 @@
 
 FROM ubuntu:22.04
 
-RUN apt-get update && apt-get install -y git && apt-get install -y git openjdk-17-jdk dos2unix && rm -rf /var/lib/apt/lists/*
+RUN apt-get update && apt-get install -y git openjdk-17-jdk dos2unix && rm -rf /var/lib/apt/lists/*
+
 
 RUN echo "Verifying installation" && git --version && java -version
 
