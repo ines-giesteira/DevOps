@@ -1,50 +1,105 @@
 # CA4 - Docker
 
 # Índice 
+- [CA4 - Docker](#ca4---docker)
+- [Introdução ao Docker](#introdução-ao-docker)
+  - [Porquê usar Docker](#porquê-usar-docker)
+  - [Arquitetura do Docker](#arquitetura-do-docker)
+  - [Imagens Docker](#imagens-docker)
+  - [Contentores Docker](#contentores-docker)
+  - [Dockerfile: construção de imagens](#dockerfile-construção-de-imagens)
+  - [Construir e etiquetar imagens](#construir-e-etiquetar-imagens)
+  - [Executar e gerir contentores](#executar-e-gerir-contentores)
+  - [Volumes e bind mounts para dados](#volumes-e-bind-mounts-para-dados)
+  - [Fundamentos de rede no Docker](#fundamentos-de-rede-no-docker)
+  - [Docker Hub e registos](#docker-hub-e-registos)
+  - [Comandos Docker essenciais](#comandos-docker-essenciais)
+- [Parte 1](#parte-1)
+  - [1. Estratégias de build](#1-estratégias-de-build)
+    - [1.1 -  Versão 1 (Chat Server)](#11---versão-1-chat-server)
+      - [1.1.1 - Dockerfile (Chat app V1)](#111---dockerfile-chat-app-v1)
+      - [1.1.2 - Docker build](#112---docker-build)
+      - [1.1.3 - Docker run](#113---docker-run)
+    - [1.2 - Versão 1 (Spring app)](#12---versão-1-spring-app)
+      - [1.2.1 - Dockerfile (Spring app)](#121---dockerfile-spring-app)
+      - [1.2.2 - Docker build](#122---docker-build)
+      - [1.2.3 - Docker run](#123---docker-run)
+    - [1.3 - Versão 2 (Chat app)](#13---versão-2-chat-app)
+      - [1.3.1 - Dockerfile (Chat app V2)](#131---dockerfile-chat-app-v2)
+      - [1.3.2 - Docker build & Docker run](#132---docker-build--docker-run)
+    - [1.4 - Versão 2 (Spring app)](#14---versão-2-spring-app)
+      - [1.4.1 - Dockerfile (Spring app V2)](#141---dockerfile-spring-app-v2)
+      - [1.4.2 - Docker build & Docker Run](#142---docker-build--docker-run)
+  - [2 - Docker history](#2---docker-history)
+    - [2.1 - Análise da Versão 1 (Chat Server )](#21---análise-da-versão-1-chat-server-)
+    - [2.2 - Análise da versão 2 (Spring app)](#22---análise-da-versão-2-spring-app)
+  - [3 - Versão 3: Multi-Stage](#3---versão-3-multi-stage)
+    - [3.1 - Chat Server](#31---chat-server)
+      - [3.1.1 - STAGE 1: Ambiente de Construção (builder)](#311---stage-1-ambiente-de-construção-builder)
+      - [3.1.2 - STAGE 2: Ambiente de Execução (Runtime)](#312---stage-2-ambiente-de-execução-runtime)
+      - [3.1.3 - Docker build & Docker run](#313---docker-build--docker-run)
+    - [3.2 - Docker file (Spring app)](#32---docker-file-spring-app)
+      - [3.2.1 - STAGE 1: O Ambiente de Construção (builder)](#321---stage-1-o-ambiente-de-construção-builder)
+      - [3.2.2 - STAGE 2: O Ambiente de Execução (Runtime)](#322---stage-2-o-ambiente-de-execução-runtime)
+    - [3.3 - Docker build & Docker run](#33---docker-build--docker-run)
+  - [4 - Monitorização de Recursos em Tempo Real](#4---monitorização-de-recursos-em-tempo-real)
+  - [5 - Docker Hub](#5---docker-hub)
+    - [5.1 - Autenticação e Preparação das Imagens](#51---autenticação-e-preparação-das-imagens)
+    - [5.2 - Envio das Imagens (Push)](#52---envio-das-imagens-push)
+- [Parte 2](#parte-2)
+  - [1. Docker-compose (Criação dos containers web e db)](#1-docker-compose-criação-dos-containers-web-e-db)
+  - [2. Conectividade de Rede e Orquestração de Serviços](#2-conectividade-de-rede-e-orquestração-de-serviços)
+    - [2.1. Resolução de Nomes e Conectividade](#21-resolução-de-nomes-e-conectividade)
+    - [2.2. Health Check e Ordem de Arranque](#22-health-check-e-ordem-de-arranque)
+  - [3. Configuração do volume para persistência dos dados H2](#3-configuração-do-volume-para-persistência-dos-dados-h2)
+  - [4. Configuração com Variáveis de Ambiente](#4-configuração-com-variáveis-de-ambiente)
+    - [4.1. Ficheiro .env](#41-ficheiro-env)
+    - [4.2. Injeção no Docker Compose](#42-injeção-no-docker-compose)
+  - [5. Docker Hub](#5-docker-hub-1)
+- [Solução Alternativa](#solução-alternativa)
+- [Podman](#podman)
+  - [Introdução ao Podman](#introdução-ao-podman)
+  - [Arquitetura Daemonless](#arquitetura-daemonless)
+    - [Modelo Docker (Cliente–Servidor)](#modelo-docker-cliente–servidor)
+    - [Modelo Podman (Fork/Exec)](#modelo-podman-forkexec)
+  - [Execução Rootless (Segurança)](#execução-rootless-segurança)
+  - [Compatibilidade OCI e “Drop-in Replacement”](#compatibilidade-oci-e-drop-in-replacement)
+  - [Composição de Imagens e Camadas (OCI)](#composição-de-imagens-e-camadas-oci)
+  - [Eficiência e Multi-Stage Builds](#eficiência-e-multi-stage-builds)
+  - [Monitorização de Recursos (cgroups e Kernel)](#monitorização-de-recursos-cgroups-e-kernel)
+  - [Interoperabilidade OCI e Integração com Docker Hub](#interoperabilidade-oci-e-integração-com-docker-hub)
+- [Parte 1 (Solução Alternativa)](#parte-1-solução-alternativa)
+  - [1. Configuração do Ambiente](#1-configuração-do-ambiente)
+  - [2. Implementação e Construção de Imagens](#2-implementação-e-construção-de-imagens)
+    - [2.1. Versão 1: Chat Server (Build In-Container)](#21-versão-1-chat-server-build-in-container)
+    - [2.2. Versão 1: Spring app (Build In-Container)](#22-versão-1-spring-app-build-in-container)
+    - [2.3. Versão 2: Chat App (Build no Host)](#23-versão-2-chat-app-build-no-host)
+    - [2.4. Versão 2: Spring Boot App (Build no Host)](#24-versão-2-spring-boot-app-build-no-host)
+  - [3. Análise de Camadas (History)](#3-análise-de-camadas-history)
+    - [3.1 Versão 1: Chat Server](#31-versão-1-chat-server)
+    - [3.4. Versão 2: Spring boot](#34-versão-2-spring-boot)
+  - [4. Implementação Multi-Stage Build (Versão 3)](#4-implementação-multi-stage-build-versão-3)
+    - [4.1. Chat Server](#41-chat-server)
+    - [4.2. Spring app](#42-spring-app)
+  - [5 - Monitorização de Recursos em Tempo Real](#5---monitorização-de-recursos-em-tempo-real-1)
+    - [5.1. Chat Server](#51-chat-server)
+    - [5.2 Spring app](#52-spring-app)
+  - [6. Docker Hub](#6-docker-hub)
+    - [6.1. Autenticação](#61-autenticação)
+    - [6.2 Tagging e Push](#62-tagging-e-push)
+- [Parte 2 (Solução Alternativa)](#parte-2-solução-alternativa)
+  - [1. Pré-requisitos](#1-pré-requisitos)
+  - [2. Instalação do Podman Compose](#2-instalação-do-podman-compose)
+  - [3. Execução e Validação da Solução Alternativa](#3-execução-e-validação-da-solução-alternativa)
+  - [4. Orquestração de Serviços com Podman Compose](#4-orquestração-de-serviços-com-podman-compose)
+  - [6. Verificação da Persistência de Dados (Volumes)](#6-verificação-da-persistência-de-dados-volumes)
+- [Autoavaliação](#autoavaliação)
 
-- [Definição e conceitos básicos de contentorização](#definicao-docker)
-- [Problemas resolvidos ("funciona na minha máquina")](#problemas-docker)  
-- [Benefícios: portabilidade, consistência, isolamento, escalabilidade](#beneficios-docker)
-
-- [Construção, distribuição e execução previsível](#vantagens-docker)
-
-- [Modelo cliente-servidor](#modelo-cliente-servidor)
-- [Componentes: Cliente CLI, Daemon, API REST](#componentes-docker)
-
-- [Blueprint só-leitura e camadas](#camadas-imagens)
-- [Imutabilidade e relação com contentores](#relacao-imagens-contentores)
-
-- [Instância executável e isolamento](#isolamento-contentores)
-- [Camada gravável e persistência](#camada-gravavel)
-
-- [Instruções comuns (FROM, RUN, COPY, etc.)](#instrucoes-dockerfile)
-- [Código fonte da imagem](#codigo-fonte-imagem)
-
-- [Comando `docker build` e opções](#docker-build)
-- [Estratégias de tagging](#tagging-imagens)
-
-- [Comando `docker run` e flags úteis](#docker-run)
-- [Ciclo de vida (ps, stop, rm)](#ciclo-vida-contentores)
-
-- [Persistência de dados](#persistir-dados)
-- [Diferenças e casos de uso](#volumes-vs-bind)
-
-- [Interfaces virtuais e drivers (bridge, host)](#drivers-rede)
-- [Publicação de portas](#publicar-portas)
-
-- [Publicação e comandos (pull, push, login)](#comandos-registo)
-
-- [Lista de comandos principais](#lista-comandos)
-
-- [Integração em pipelines CI/CD](#cicd-docker)
-- [Microserviços e cloud-native](#microservices-docker)
-
----
 
 
 # Introdução ao Docker
 
-O Docker é uma plataforma de virtualização ao nível do sistema operativo, ou contentorização, que permite que as aplicações partilhem o kernel do sistema operativo hospedeiro em vez de executarem um sistema operativo convidado completo como numa máquina virtual tradicional.  
+O Docker é uma plataforma de virtualização ao nível do sistema operativo, ou contentorização, que permite que as aplicações partilhem o kernel do sistema operativo host em vez de executarem um sistema operativo convidado completo como numa máquina virtual tradicional.  
 Como os contentores partilham o kernel, são leves, iniciam-se rapidamente e são fáceis de mover entre diferentes máquinas mantendo o isolamento entre si.  
 
 Antes do Docker, implementar aplicações em diferentes ambientes era doloroso devido a conflitos de dependências, deriva de configuração e diferenças de sistema operativo, levando ao clássico problema "funciona na minha máquina".  
@@ -60,7 +115,7 @@ Ao empacotar tudo o que a aplicação precisa em imagens, o Docker garante que o
 Principais benefícios:  
 - **Portabilidade**: Os contentores funcionam em portáteis, servidores on-premise e plataformas cloud com mudanças mínimas.  
 - **Consistência**: O ambiente dentro do contentor comporta-se igual em todas as fases do pipeline.  
-- **Isolamento leve**: Múltiplos contentores partilham o kernel do hospedeiro mas apenas veem os seus próprios processos, ficheiros e espaço de nomes de rede.  
+- **Isolamento leve**: Múltiplos contentores partilham o kernel do host mas apenas veem os seus próprios processos, ficheiros e espaço de nomes de rede.  
 - **Escalabilidade**: O Docker integra-se bem com orquestradores como Kubernetes e Docker Swarm para implementações em larga escala.  
 
 ---
@@ -75,7 +130,7 @@ Componentes:
 - **Daemon Docker**: Processo servidor que recebe pedidos API do cliente e executa operações de contentor.  
 - **API REST**: Interface HTTP usada pela CLI e outras ferramentas para comunicar com o daemon, via sockets Unix ou TCP.  
 
-O cliente pode executar no mesmo hospedeiro que o daemon ou ligar-se remotamente, importante para gerir servidores e workers CI/CD.  
+O cliente pode executar no mesmo host que o daemon ou ligar-se remotamente, importante para gerir servidores e workers CI/CD.  
 
 ---
 
@@ -95,7 +150,7 @@ Relação com contentores:
 
 ## Contentores Docker
 
-Um contentor Docker é uma instância leve e executável de uma imagem que corre como processo isolado no hospedeiro partilhando o kernel do SO do hospedeiro.  
+Um contentor Docker é uma instância leve e executável de uma imagem que corre como processo isolado no host, a qual aprtilha o kernel do sistema operativo do host.  
 Os contentores permitem que diferentes aplicações, ou versões diferentes da mesma aplicação, corram lado a lado na mesma máquina sem interferirem entre si.  
 
 Ao executar uma imagem, o Docker adiciona uma camada gravável sobre as camadas da imagem onde ocorrem todas as mudanças em tempo de execução.  
@@ -103,7 +158,7 @@ Se o contentor for removido, esta camada gravável e os seus dados são perdidos
 
 ---
 
-## Dockerfile: descrevendo como construir imagens
+## Dockerfile: construção de imagens
 
 Um Dockerfile é um ficheiro de texto usando uma linguagem específica de domínio que descreve como construir uma imagem Docker passo a passo.  
 O daemon Docker lê o Dockerfile de cima para baixo e executa cada instrução para montar a imagem final.  
@@ -139,7 +194,7 @@ Por omissão, o contentor corre em foreground, mas pode usar `-d` para correr em
 Opções úteis:  
 - `--name`: Atribui um nome legível em vez de um aleatório.  
 - `-e` / `--env`: Define ou substitui variáveis de ambiente em tempo de execução.  
-- `-p`: Publica portas do contentor para o hospedeiro, ex: `-p 8080:80`.  
+- `-p`: Publica portas do contentor para o host, ex: `-p 8080:80`.  
 
 Outros comandos de ciclo de vida incluem `docker ps` para listar contentores, `docker container stop` para os parar graciosamente, e `docker container rm` para os remover.  
 
@@ -151,17 +206,17 @@ Os contentores são efémeros, pelo que o Docker fornece volumes e bind mounts p
 Os volumes são geridos inteiramente pelo Docker e armazenados fora do sistema de ficheiros do contentor, tornando-os portáteis e fáceis de fazer backup.  
 
 Pode criar um volume nomeado com `docker volume create` e ligá-lo a um contentor com `-v nome_volume:/caminho/no/contentor`.  
-Os bind mounts mapeiam um diretório do hospedeiro diretamente no contentor, conveniente para desenvolvimento local onde quer acesso em tempo real a código fonte ou configs.  
+Os bind mounts mapeiam um diretório do host diretamente no contentor, conveniente para desenvolvimento local onde quer acesso em tempo real a código fonte ou configs.  
 
 ---
 
 ## Fundamentos de rede no Docker
 
 Cada contentor recebe uma interface de rede virtual, endereço IP, tabela de enrutamento e configuração DNS para se comunicar com outros contentores e sistemas externos.  
-O Docker fornece vários drivers de rede, como `bridge` para comunicação contentor-a-contentor local e `host` para partilhar a pilha de rede do hospedeiro.  
+O Docker fornece vários drivers de rede, como `bridge` para comunicação contentor-a-contentor local e `host` para partilhar a pilha de rede do host.  
 
-Por omissão, o Docker cria uma rede bridge que permite que contentores no mesmo hospedeiro se comuniquem usando endereços IP ou nomes de contentor.  
-Para tornar serviços acessíveis de fora, publica portas usando `-p porto_hospedeiro:porto_contentor`, que configura uma regra de encaminhamento do hospedeiro para o contentor.  
+Por omissão, o Docker cria uma rede bridge que permite que contentores no mesmo host se comuniquem usando endereços IP ou nomes de contentor.  
+Para tornar serviços acessíveis de fora, publica portas usando `-p porto_host:porto_contentor`, que configura uma regra de encaminhamento do host para o contentor.  
 
 ---
 
@@ -194,15 +249,9 @@ Dominar estes comandos é suficiente para cobrir a maioria dos fluxos de trabalh
 
 ---
 
-## Docker e DevOps
-
-O Docker encaixa naturalmente nas práticas DevOps porque promove artefactos imutáveis, automação e consistência de ambiente.  
-Ao contentorizar aplicações, as equipas podem padronizar unidades de implementação, integrá-las em pipelines CI/CD e reduzir surpresas entre fases.  
-
-Combinado com ferramentas como Docker Compose e plataformas de orquestração, o Docker torna-se um bloco de construção essencial para sistemas microserviços e cloud-native modernos.  
 
 
-## Parte 1
+# Parte 1
 O objetivo principal da Parte 1 deste trabalho é adquirir experiência prática com o Docker através da criação de imagens e contentores separados para cada uma das aplicações desenvolvidas na CA3. O trabalho foca-se na contentorização de duas aplicações distintas: a aplicação de Chat e a aplicação "Building REST services with Spring".
 
 
@@ -372,77 +421,55 @@ Após o chat server estar a funcionar, o cliente foi acedido através de outra j
 
 ### 1.2 - Versão 1 (Spring app)
 
-Para a primeira versão do Dockerfile da Sprig app, 
+Para a primeira versão do Dockerfile da Sprig app, o processo da criação do ficheiro Dockerfile foi muito semelhante ao ponto anterior, pelo que serão focadas apenas as partes distintas.
 
 #### 1.2.1 - Dockerfile (Spring app)
-![dockerfile_spring_v1](imagens/dockerfile_spv1_1)
 
-![dockerfile_spring_v1](imagens/dockerfile_spv1_2)
-
-O ficheiro de configuração (Dockerfile) segue uma lógica sequencial de provisionamento de camadas para permitir compilar e executar a aplicação Building REST services with Spring totalmente dentro do contentor.
+Tal como já visto, o ficheiro de configuração (Dockerfile) segue também uma lógica sequencial de provisionamento de camadas para permitir compilar e executar a aplicação Building REST services with Spring totalmente dentro do contentor.
 
 ---
 
-__1- Definição do Sistema Base (FROM)__
+__1- Gestão de Credenciais e Variáveis (ARG & ENV)__
 
-Utilizou‑se a imagem `ubuntu:22.04` como camada fundacional. Esta escolha garantiu um sistema operativo completo, permitindo a instalação de pacotes via `apt`, mas acarretou um aumento significativo no tamanho final da imagem, dada a maior dimensão do Ubuntu face a imagens minimalistas.
+![dockerfile_spring_v1](imagens/dockerfile_spv1_1.png)
 
-![dockerfile_spring_v1](imagens/dockerfile_spv1_FROM)
-
----
-
-__2- Provisionamento de Dependências (RUN)__
-
-Através do gestor de pacotes, executou‑se uma instrução combinada para garantir eficiência:
-
-- Instalou‑se o `git` (controlo de versões), o `openjdk-17-jdk` (kit de desenvolvimento Java) e o `dos2unix` (normalização de ficheiros).
-- O comando `rm -rf /var/lib/apt/lists/*` foi executado na mesma camada para remover as listas de índices do `apt` que tinham sido descarregadas. Este passo foi importante para reduzir o tamanho final da imagem, descartando ficheiros temporários desnecessários após a instalação dos pacotes.
-
-![dockerfile_spring_v1](imagens/dockerfile_spv1_RUN)
-
----
-
-__3- Gestão de Credenciais e Variáveis (ARG & ENV)__
-
-Para aceder ao repositório privado e organizar os caminhos internos da aplicação, recorreu‑se a argumentos de build e variáveis de ambiente:
+Para aceder ao repositório privado e organizar os caminhos internos da aplicação, recorreu‑se mais uma vez a argumentos de build e variáveis de ambiente:
 
 - **Credenciais:**  
   Foram definidos argumentos (`ARG GIT_USERNAME` e `ARG GIT_TOKEN`) para injetar, de forma parametrizada, as credenciais necessárias ao acesso ao repositório GitHub. Estes argumentos foram depois usados para construir a variável `REMOTE_REP` com a URL completa do repositório.
 
-  ![dockerfile_spring_v1](imagens/dockerfile_spv1_ARGENV)
+  
 
 - **Estrutura de Diretorias:**  
   Como o repositório contém múltiplos projetos, definiram‑se variáveis de ambiente (`ENV`) para mapear os caminhos exatos:
   - `LOCAL_REP`: definiu o caminho onde o repositório seria clonado dentro do contentor.
   - `SPRING_PATH`: apontou especificamente para a subpasta da aplicação Spring (`.../CA2/part2`). Este mapeamento garantiu que os comandos seguintes atuavam sobre o projeto correto e não sobre a raiz do repositório.
 
-  ![dockerfile_spring_v1](imagens/dockerfile_spv1_ENV)
+  
 
 ---
 
-__4- Clonagem e Navegação (WORKDIR & RUN)__
+__2- Clonagem e Navegação (WORKDIR & RUN)__
+
+![dockerfile_spring_v1](imagens/dockerfile_spv1_2.png)
 
 O processo de obtenção do código e navegação pelas pastas ocorreu em dois tempos:
 
 - Definiu‑se o diretório base com `WORKDIR /app` e, a partir daí, executou‑se o `git clone $REMOTE_REP` para clonar o repositório remoto para dentro do contentor.
 
-  ![dockerfile_spring_v1](imagens/dockerfile_spv1_CLONE)
-
-- De seguida, alterou‑se o contexto de trabalho para a pasta específica da aplicação Spring (`WORKDIR $SPRING_PATH`). Esta mudança foi obrigatória para que o comando de build encontrasse o `build.gradle` correto e o wrapper Gradle (`gradlew`) da aplicação.
-
-  ![dockerfile_spring_v1](imagens/dockerfile_spv1_WORKDIR)
+- De seguida, alterou‑se o contexto de trabalho para a pasta específica da aplicação Spring (`WORKDIR $SPRING_PATH`). 
+Esta mudança foi obrigatória para que o comando de build encontrasse o `build.gradle` correto e o wrapper Gradle (`gradlew`) da aplicação.
 
 ---
 
-__5- Declaração de Interface de Rede (EXPOSE)__
+__3- Declaração de Interface de Rede (EXPOSE)__
 
-A instrução `EXPOSE 8080` documentou a porta onde o serviço HTTP da aplicação Spring Boot escuta conexões. Esta informação serve como metadado essencial para configurar o mapeamento de rede, indicando que, no momento da execução (`docker run`), deverá ser publicada a porta 8080 do contentor para o host.
-
-![dockerfile_spring_v1](imagens/dockerfile_spv1_EXPOSE)
+A instrução `EXPOSE 8080` documentou a porta onde o serviço HTTP da aplicação Spring Boot escuta conexões. 
+Esta informação serve como metadado essencial para configurar o mapeamento de rede, indicando que, no momento da execução (`docker run`), deverá ser publicada a porta 8080 do contentor para o host.
 
 ---
 
-__6- Compilação do Artefacto (RUN ./gradlew build)__
+__4- Compilação do Artefacto (RUN ./gradlew build)__
 
 O bloco de comandos responsável pela compilação preparou o Gradle wrapper e executou o build da aplicação:
 
@@ -455,11 +482,10 @@ O bloco de comandos responsável pela compilação preparou o Gradle wrapper e e
 - **Build (`./gradlew build`):**  
   A execução de `./gradlew build` iniciou o Gradle Wrapper, que tratou de descarregar automaticamente a versão correta do Gradle e todas as dependências do projeto, compilando o código fonte e produzindo o artefacto final `.jar` da aplicação (`app/build/libs/app-0.1.0.jar`).
 
-![dockerfile_spring_v1](imagens/dockerfile_spv1_BUILD)
 
 ---
 
-__7- Definição do Entrypoint (CMD)__
+__5- Definição do Entrypoint (CMD)__
 
 A instrução final `CMD ["java", "-jar", "app/build/libs/app-0.1.0.jar"]` definiu o processo principal do contentor. O comando pode ser decomposto nos seguintes elementos:
 
@@ -469,15 +495,16 @@ A instrução final `CMD ["java", "-jar", "app/build/libs/app-0.1.0.jar"]` defin
 
 Ao definir este `CMD`, garantiu‑se que, sempre que o contentor é iniciado, a aplicação Spring Boot arranca automaticamente na porta 8080, utilizando o artefacto produzido na fase de compilação.
 
-![dockerfile_spring_v1](imagens/dockerfile_spv1_CMD)
 
-#### 1.2.2 - Docker build (Spring app)
+#### 1.2.2 - Docker build
 
 Para transformar a definição do Dockerfile da aplicação Spring numa imagem funcional, foi utilizado o seguinte comando no terminal (PowerShell):
 
-```
+```powershell
 docker build -f Dockerfile_springapp --build-arg GIT_USERNAME=$env:GIT_USERNAME --build-arg GIT_TOKEN=$env:GIT_TOKEN -t springapp:1.0 .
 ```
+
+![dockerfile_spring_v1](imagens/dockerbuild_springapp_v1.png)
 Este comando instruiu o motor Docker a criar a imagem, utilizando os seguintes parâmetros específicos:
 
 - `-f Dockerfile_springapp`: especificou o nome do ficheiro de configuração a utilizar. Como o ficheiro não tinha o nome padrão (`Dockerfile`), esta flag foi necessária para indicar explicitamente o ficheiro correto.
@@ -488,13 +515,16 @@ Este comando instruiu o motor Docker a criar a imagem, utilizando os seguintes p
 
 - `.` (ponto final): definiu o contexto de build. Indicou ao Docker que deveria procurar os ficheiros necessários (incluindo o `Dockerfile_springapp` e quaisquer recursos referenciados) na diretoria atual.
 
-#### 1.2.3 - Docker run (Spring app)
+
+#### 1.2.3 - Docker run
 
 Depois de criada a imagem, a aplicação Spring foi arrancada dentro de um contentor através do seguinte comando:
 
 ```
 docker run --name springappV1 -p 8080:8080 springapp:1.0
 ```
+
+![dockerfile_spring_v1](imagens/springapp_dockerrun_v1.png)
 
 Este comando criou e iniciou uma instância isolada (contentor) com base na imagem anteriormente construída:
 
@@ -506,9 +536,12 @@ Este comando criou e iniciou uma instância isolada (contentor) com base na imag
 
 Após o arranque do contentor, a aplicação Spring Boot iniciou com sucesso, apresentou os logs de arranque no terminal e ficou disponível para receber pedidos HTTP na porta definida.
 
+
+![dockerfile_spring_v1](imagens/springapp_v1_docker.png)
+
 ### 1.3 - Versão 2 (Chat app)
 
-Na segunda versão da aplicação de **Chat**, adotou‑se uma abordagem baseada em artefacto pré‑compilado. Ao contrário da Versão 1, em que o contentor tratava de clonar o repositório e compilar o código, nesta versão o JAR passou a ser gerado previamente na máquina de desenvolvimento (Host).
+Na segunda versão da aplicação de **Chat**, adotou‑se uma abordagem baseada em artefacto pré‑compilado, de forma a que o JAR passasse a ser gerado previamente na máquina de desenvolvimento (Host) manualmente.
 
 A imagem Docker passou, assim, a funcionar apenas como ambiente de execução (*runtime*), o que permitiu reduzir de forma significativa o tamanho final da imagem e simplificar o processo de construção.
 
@@ -570,6 +603,8 @@ Este comando:
 - Utilizou a imagem `chatgradle:2.0` construída na etapa anterior.
 
 Com o contentor em execução, o servidor de chat ficou acessível a partir do host, permitindo estabelecer ligações de clientes e validar o correto funcionamento da aplicação nesta versão baseada em artefacto pré‑compilado.
+
+![chat_v2](imagens/podman_chatgradle_runClient_v2.png)
 
 ### 1.4 - Versão 2 (Spring app)
 
@@ -716,7 +751,7 @@ O ficheiro de configuração da aplicação de **Chat** também foi reestruturad
 
 O primeiro estágio funciona como ambiente de desenvolvimento efémero. O objetivo é compilar o código da aplicação de Chat, independentemente do tamanho que esta imagem intermédia atinja, uma vez que não será utilizada em produção.
 
-![stage1_chat](imagens/stageBuildChat-1.png)
+![stage1_chat](imagens/dockerfile_chatv3_build.png)
 
 __1- Definição do Builder com Alias__
 
@@ -762,7 +797,9 @@ Com o código já presente no contentor e no diretório correto:
 
 O segundo estágio define a imagem final que será efetivamente utilizada em produção. Aqui, reaproveita‑se apenas o artefacto compilado no estágio anterior, descartando todo o ambiente de desenvolvimento.
 
-![stage2_chat](imagens/stage2buildChat.png)
+
+![multistage_chat](imagens/dockerfile_chatv3_run.png)
+
 
 __1- Inicialização do Ambiente Runtime (FROM)__
 
@@ -803,7 +840,7 @@ Tal como na aplicação Spring, o processo de construção multi‑stage do Chat
 
 Para construir a imagem multi‑stage do Chat, foi executado o seguinte comando:
 
-```bash
+```powershell
 docker build -f Dockerfile_multistage_chatgradle --build-arg GIT_USERNAME=$env:GIT_USERNAME --build-arg GIT_TOKEN=$env:GIT_TOKEN -t chatgradle:3.0 .
 ```
 Neste comando:
@@ -1013,6 +1050,34 @@ A solução utiliza dois serviços definidos no docker-compose.yml:
 
 ## 1. Docker-compose (Criação dos containers web e db)
 
+O serviço `db` foi definido para criar o contentor responsável por executar o servidor H2 em modo TCP:
+
+```yaml
+db:
+
+  image: oscarfonts/h2
+  container_name: db_h2
+  ports:
+    - "${H2_TCP_PORT}:1521"
+  environment:
+    H2_OPTIONS: -ifNotExists
+  networks:
+    - spring_network
+  healthcheck:
+    test: ["CMD-SHELL", "bash -c 'echo > /dev/tcp/localhost/1521'"]
+    interval: 5s
+    timeout: 5s
+    retries: 5
+    start_period: 30s
+  volumes:
+    - h2_data:/var/lib/h2-data
+```
+A partir desta configuração, o Docker Compose criou um contentor com o nome `db_h2`, baseado na imagem  oscarfonts/h2, expôs a porta TCP 1521 e associou o contentor à rede `spring_network`. 
+
+O serviço web foi definido para criar o contentor que executa a aplicação Spring Boot:
+Com esta secção, o Docker Compose criou o contentor Spring_Boot a partir da imagem springapp-3.0, mapeou a porta interna 8080 para a porta externa configurada em SERVER_PORT e ligou o contentor à rede spring_network. 
+A diretiva depends_on com condition: service_healthy garantiu que o contentor da aplicação apenas arrancava depois do serviço db ser considerado saudável.
+
 
 ## 2. Conectividade de Rede e Orquestração de Serviços
 
@@ -1023,12 +1088,9 @@ Os contentores foram configurados para partilhar a mesma rede definida pelo util
 
 **Rede e Conectividade:** Ambos os serviços (web e db) estão declarados na mesma rede personalizada. Ao partilharem esta rede, o serviço web consegue comunicar com a base de dados utilizando apenas o nome do contentor (db_h2), sem necessidade de endereços IP fixos.
 
-![alt text](imagens/network.png)
-
 
 **Configuração:** O serviço web utiliza variáveis de ambiente para definir os parâmetros de conexão à base de dados. Isto inclui o URL de acesso (que aponta para o hostname db_h2), bem como as credenciais de autenticação (utilizador e palavra-passe).
 
-![alt text](imagens/confSpring.png)
 
 ### 2.2. Health Check e Ordem de Arranque
 
@@ -1065,7 +1127,12 @@ docker compose up
 ```
 ![alt text](imagens/dockerComposeHealthCheck.png)
 
-## 3. 
+## 3. Configuração do volume para persistência dos dados H2
+
+A persistência dos dados da base de dados foi assegurada pela definição de um volume nomeado e pela sua associação ao serviço `db`.
+
+O volume `h2_data` foi montado no caminho `/var/lib/h2-data` dentro do contentor `db_h2`. 
+Esta configuração garantiu que os ficheiros da base de dados H2 eram armazenados fora do sistema de ficheiros efémero do contentor, permitindo preservar o estado da base de dados entre reinícios e recriações do contentor.
 
 ## 4. Configuração com Variáveis de Ambiente
 Para aumentar a segurança e a flexibilidade da solução, evitou-se o uso de valores "hardcoded" (fixos) no ficheiro docker-compose.yml. Em vez disso, utilizou-se a funcionalidade de substituição de variáveis de ambiente do Docker Compose.
@@ -1192,6 +1259,9 @@ __2. Integridade e Eficiência:__ Mecanismos como o cálculo de digests (SHA-256
 __Compatibilidade Operacional__ 
 
 Para além da compatibilidade ao nível da imagem, a CLI do Podman funciona como um drop-in replacement do Docker. A manutenção da sintaxe de comandos (build, run, push) e a configuração do alias alias docker=podman possibilitam a reutilização integral dos scripts de automação da primeira fase do projeto. Conclui-se, assim, que o Podman satisfaz plenamente os requisitos de publicação no Docker Hub, mantendo as suas diferenças arquiteturais transparentes para o utilizador e para o ecossistema.
+
+Esta secção satisfaz os requisitos da solução alternativa, apresentando uma ferramenta de gestão de contentores não baseada em Docker (Podman), comparando as suas características com o Docker e demonstrando como pode ser utilizada para resolver os mesmos objetivos da CA4. 
+Para além da análise, foram também implementados os builds e execuções equivalentes com Podman, comprovando na prática a compatibilidade ao nível de imagens e processos.
 
 
 # Parte 1
@@ -1393,7 +1463,95 @@ A utilização da imagem base `ubuntu:22.04` contribui com cerca de 80 MB. Embor
 
 ### 3.2. Versão 1: Spring boot
 
+Utilizou-se o seguinte comando para obter o histórico da imagem `podman_spring:1.0`:
+
+```
+podman history podman-spring:1.0
+```
+
+![podman_history_spring1](imagens/podman_history_spring_v1.png)
+
+A análise detalhada do histórico da imagem `podman-spring:1.0` permite identificar claramente as principais fontes de consumo de espaço em disco, bem como compreender o impacto de cada instrução do Dockerfile na dimensão final da imagem.
+
+__Output:__
+
+__1- Camada de Dependências de Desenvolvimento (~706 MB)__  
+
+**Comando:**  
+`RUN apt-get update && apt-get install ...`  
+
+Esta camada agrupa a instalação de todo o conjunto de ferramentas de desenvolvimento: JDK completo, Git e pacotes adicionais do sistema.  
+O JDK inclui o compilador `javac`, ferramentas de análise e depuração, bem como bibliotecas que só são necessárias em fase de build, o que explica o volume próximo dos **706 MB**.  
+Embora esta camada seja indispensável para compilar o projeto dentro do contentor, torna‑se excessiva para um cenário puramente de runtime, inflacionando o tamanho final da imagem.
+
+__2- Camada de Compilação e Cache (~121 MB)__  
+
+**Comando:**  
+`RUN ./gradlew build`  
+
+Aqui ficam registados tanto o artefacto `app-0.1.0.jar` como todos os ficheiros temporários produzidos pelo Gradle e a cache de dependências (`~/.gradle`).  
+Como estes dados não são removidos após o build, a camada acumula cerca de **121 MB**, mesmo que, em produção, apenas o JAR seja realmente necessário.  
+Na prática, isto significa que o processo de compilação deixa “pegada” permanente na imagem, contribuindo de forma relevante para o seu tamanho.
+
+__3- Camada de Código Fonte (~6,14 kB + conteúdo clonado)__  
+
+**Comando:**  
+`RUN git clone ...`  
+
+A camada associada à clonagem do repositório introduz o código‑fonte e o diretório `.git` na imagem.  
+O valor apresentado no histórico é pequeno (alguns kB), mas o conteúdo efetivo inclui todos os ficheiros de código, recursos e histórico de versões, aumentando de forma
+
+
 ### 3.3. Versão 2: Chat Server
+
+Mais uma vez, foi avaliado o histórico da imagem:
+
+```
+podman history podman-chatgradle:2.0
+```
+
+![alt text](imagens/podman_history_chatgradlev2.png)
+
+A análise detalhada do histórico da imagem `podman-chatgradle:2.0` permite identificar claramente as principais fontes de consumo de espaço em disco, bem como compreender o impacto de cada instrução do Dockerfile na dimensão final da imagem.
+
+__Output:__
+
+__1- Camada de Dependências de Runtime (JRE + Alpine)__  
+
+As camadas mais antigas do histórico correspondem à imagem base `eclipse-temurin:17-jre-alpine`.  
+Nesta zona concentram‑se as instruções responsáveis por:
+
+- Descompactar o *root filesystem* do Alpine (camada `ADD alpine-minirootfs-...`, ~8,6 MB).  
+- Instalar e configurar o Java Runtime Environment (camadas `RUN ... set -eux; ARCH=...; apk add ...`, com tamanhos na ordem das dezenas a centenas de MB).  
+
+Em conjunto, estas camadas fornecem o ambiente de execução Java completo sobre Alpine Linux. São a principal componente estrutural da imagem, mas ainda assim bastante mais leves do que uma imagem equivalente baseada em Ubuntu com JDK completo.
+
+__2- Camada de Aplicação (COPY do JAR ~1,88 MB)__  
+
+**Comando:**  
+`COPY file:f0034f20cf74bf... /app/app.jar`  
+
+Esta camada, com cerca de **1,88 MB**, introduz na imagem o artefacto da aplicação de Chat (`basic_demo-0.1.0.jar`, copiado como `app.jar`).  
+Como o build é realizado previamente no host, esta camada contém apenas o JAR final, sem caches do Gradle, sem diretórios `.gradle` nem código‑fonte. Isso contribui para que a parte específica da aplicação tenha um impacto mínimo no tamanho total da imagem.
+
+__3- Camadas de Configuração (WORKDIR, EXPOSE, CMD)__  
+
+**Comandos:**  
+- `WORKDIR /app`  
+- `EXPOSE 59001`  
+- `CMD ["java", "-cp", "app.jar", "basic_demo.ChatServerApp", "59001"]`  
+
+Estas instruções surgem nas entradas mais recentes do histórico com tamanho **0B**, uma vez que não adicionam ficheiros à imagem, apenas metadados e configuração (diretório de trabalho, porta documentada e comando de arranque).  
+Apesar de não influenciarem a dimensão da imagem, são fundamentais para que o contentor arranque diretamente o servidor de chat na porta correta, com o *classpath* adequado.
+
+__4- Imagem Base (eclipse-temurin:17-jre-alpine)__  
+
+**Comando:**  
+`FROM docker.io/library/eclipse-temurin:17-jre-alpine`  
+
+A imagem base agrega todas as camadas ligadas ao sistema operativo Alpine e ao JRE da Temurin.  
+Embora represente a fatia principal do tamanho total da imagem, continua a ser substancialmente mais leve do que alternativas baseadas em distribuições completas como Ubuntu. Em conjunto com o facto de a camada de aplicação ter apenas ~1,88 MB, isto resulta numa imagem final otimizada para produção, contendo apenas o runtime Java e o JAR da aplicação, sem tooling de compilação nem código desnecessário.
+
 
 ### 3.4. Versão 2: Spring boot
 Para validar a eficiência desta abordagem, analisou-se a composição da imagem através do comando de histórico.
@@ -1432,6 +1590,29 @@ O Dockerfile foi estruturado em dois estágios distintos, identificados claramen
 - Estágio 2 (Runtime): Utiliza uma imagem "leve" (eclipse-temurin:jre-alpine) onde apenas se copia o .jar gerado no estágio anterior, descartando todo o resto.
 
 ### 4.1. Chat Server
+Para a versão multi‑stage do Chat, foi novamente necessário disponibilizar as credenciais de acesso ao Git, uma vez que a clonagem do repositório é efetuada dentro do primeiro estágio (builder) da imagem.
+
+```
+podman build -f Dockerfile_multistage_chatgradle --build-arg GIT_USERNAME=$env:GIT_USERNAME --build-arg GIT_TOKEN=$env:GIT_TOKEN -t podman-chatgradle:3.0 .
+```
+
+![build_multistage](imagens/podman_chatgradle_build_v3.png)
+
+
+Apesar de o processo de build ser relativamente pesado e demorado, devido à instalação do JDK, do Git e das restantes ferramentas de compilação no estágio de construção, todas essas camadas ficam confinadas ao builder e não transitam para a imagem final.
+
+![build_multistage](imagens/podman_chatgradle_build_v3_2.png)
+
+No final da compilação, a imagem intermédia usada para compilar o código é descartada e é preservada apenas a imagem do segundo estágio, que contém unicamente o JRE e o ficheiro .jar da aplicação de Chat. Como resultado, obtém‑se uma imagem final bastante compacta, com uma dimensão próxima da verificada na versão baseada em artefacto pré‑compilado.
+
+Concluída a construção multi‑stage, procedeu‑se à execução do contentor para confirmar que o artefacto produzido foi corretamente copiado para a imagem final e que o ambiente de runtime é capaz de iniciar o servidor de Chat sem dependências adicionais:
+
+```
+podman run -p 59001:59001 --name podman-chat-v3 podman-chat:3.0
+```
+![podman_run_multistage](imagens/podman_chatgradle_run_v3_2.png)
+
+Este comando expôs o servidor na porta 59001 do host, permitindo validar o funcionamento da aplicação a partir de um cliente externo.
 
 ### 4.2. Spring app
 
@@ -1462,6 +1643,30 @@ podman stats
 ```
 
 ### 5.1. Chat Server
+
+![podman_chat_stats](imagens/podman_stats_chatgradlev3.png)
+
+A partir dos resultados de `podman stats` relativos ao contentor `podman-chatgradle-v3` (versão multi‑stage), foi possível traçar o perfil de consumo da aplicação de chat:
+
+__CPU Atual vs. CPU Médio__  
+
+Observa‑se uma discrepância entre o CPU % atual (**0,22%**) e o AVG CPU % (**4,53%**).  
+O valor atual indica que o contentor está praticamente em *idle*, consumindo uma fração mínima do processador neste instante, enquanto a média reflete a carga associada às fases iniciais de arranque da JVM e estabilização do servidor.
+
+__Eficiência de Memória__  
+
+O contentor utiliza **49,38 MB** de RAM, representando apenas **0,60%** do limite disponível de 8,174 GB.  
+Este valor demonstra que a imagem final gerada pelo multi‑stage build, baseada num JRE leve, tem uma pegada de memória reduzida, permitindo executar múltiplas instâncias do serviço no mesmo host sem sobrecarga significativa.
+
+__Atividade de I/O de Disco (Block I/O)__  
+
+Registou‑se um total de **41,01 MB** de leitura e **40,96 kB** de escrita em disco.  
+Este padrão indica que a aplicação realizou principalmente leituras iniciais de ficheiros (carregamento do JAR e bibliotecas), mantendo a escrita em níveis residuais, sobretudo associados a logs e ficheiros temporários.
+
+__Estabilidade de Threads (PIDs)__  
+
+O número de PIDs estabilizou em **20**, sugerindo que o servidor de chat criou apenas o conjunto necessário de threads e processos auxiliares.  
+A ausência de crescimento contínuo neste valor indica que não há processos “zombie” ou descontrolados, evidenciando uma gestão estável dos recursos por parte da JVM.
 
 ### 5.2 Spring app
 
@@ -1508,13 +1713,32 @@ O processo de publicação de cada versão da imagem envolveu dois passos princi
 
 __Versão 1:__
 
+Chat
+
 ```
 podman tag podman-chat:1.0 docker.io/inesgiesteira1/devops_1252002_1251997:podman-chat-1.0
 
 podman push docker.io/inesgiesteira1/devops_1252002_1251997:podman-chat-1.0
 ```
+Springapp
+
+```
+podman tag podman-springapp:1.0 docker.io/rafaelar/devops_1252002_1251997:podman-springapp-1.0
+
+podman push docker.io/rafaelar/devops_1252002_1251997:podman-springapp-1.0
+```
 
 __Versão 2:__
+
+Chat:
+
+```
+podman tag podman-chat:2.0 docker.io/rafaelar/devops_1252002_1251997:podman-chat-2.0
+
+podman push docker.io/rafaelar/devops_1252002_1251997:podman-chat-2.0
+```
+
+Springapp:
 
 ```
 podman tag podman-spring:2.0 docker.io/inesgiesteira1/devops_1252002_1251997:podman-spring-2.0
@@ -1522,7 +1746,17 @@ podman tag podman-spring:2.0 docker.io/inesgiesteira1/devops_1252002_1251997:pod
 podman push docker.io/inesgiesteira1/devops_1252002_1251997:podman-spring-2.0
 ```
 
+
 __Versão 3:__
+
+Chat:
+```
+podman tag podman-chat:3.0 docker.io/rafaelar/devops_1252002_1251997:podman-chat-3.0
+
+podman push docker.io/rafaelar/devops_1252002_1251997:podman-chat-3.0
+```
+
+Springapp:
 
 ```
 podman tag podman-spring:3.0 docker.io/inesgiesteira1/devops_1252002_1251997:podman-spring-3.0
@@ -1530,7 +1764,13 @@ podman tag podman-spring:3.0 docker.io/inesgiesteira1/devops_1252002_1251997:pod
 podman push docker.io/inesgiesteira1/devops_1252002_1251997:podman-spring-3.0
 ```
 
-Após a execução destes comandos, as três versões das imagens ficaram disponíveis no repositório público, permitindo o seu descarregamento (pull) em qualquer máquina com um runtime OCI compatível.
+
+Após a execução destes comandos, as três versões das imagens de ambas as aplicações ficaram disponíveis no repositório público, permitindo o seu descarregamento (pull) em qualquer máquina com um runtime OCI compatível.
+
+---
+
+No final da Parte 1 foi criada a tag Git `ca4-part1`, assinalando o estado do repositório após a conclusão dos requisitos desta fase.
+
 
 # Parte 2
 
@@ -1587,7 +1827,6 @@ __2. Arranque da Aplicação Web:__ O log apresenta o banner característico do 
 
 ![alt text](imagens/PODMANBUILD1.png)
 
-
 ## 6. Verificação da Persistência de Dados (Volumes)
 
 Para cumprir o requisito de manter os dados da base de dados salvaguardados fora do sistema de ficheiros do contentor (garantindo que sobrevivem a reinícios), utilizámos a gestão de volumes do Podman.
@@ -1612,3 +1851,12 @@ __3. Verificação de Integridade:__ Após o reinício, acedeu-se ao endpoint ht
 
 
 ![alt text](imagens/persistenciaDADOSPODMAN.png)
+
+---
+
+Após concluir a Parte 2, foi criada a tag Git `ca4-part2`, correspondendo à versão final com Docker Compose e a configuração completa dos serviços `web` e `db`.
+
+
+# Autoavaliação
+
+No contexto do desenvolvimento deste trabalho, consideramos que ambos os elementos contribuíram de forma semelhante, razão pela qual a nossa autoavaliação é de 50% para cada elemento.
