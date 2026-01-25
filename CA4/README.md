@@ -1017,14 +1017,26 @@ Executaram-se os seguintes comandos para publicar as três versões:
 docker push inesgiesteira1/devops_1252002_1251997:chat-1.0
 ```
 
+```
+docker push rafaelar/devops_1252002_1251997:springapp-1.0
+```
+
 - Push Versão 2
 ```
 docker push inesgiesteira1/devops_1252002_1251997:springapp-2.0
 ```
 
+```
+docker push rafaelar/devops_1252002_1251997:chat-2.0
+```
+
 - Push Versão 3
 ```
 docker push inesgiesteira1/devops_1252002_1251997:springapp-3.0
+```
+
+```
+docker push rafaelar/devops_1252002_1251997:chat-3.0
 ```
 
 ![alt text](imagens/dockerHub3.png)
