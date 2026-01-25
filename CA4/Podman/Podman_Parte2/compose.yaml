@@ -1,0 +1,39 @@
+networks:
+  spring_network:
+
+services:
+  web:
+    image: inesgiesteira1/devops_1252002_1251997:springapp-3.0
+    container_name: Spring_Boot
+    ports:
+      - "8080:8080"
+    environment:
+      GIT_USERNAME: ${GIT_USERNAME}
+      GIT_TOKEN: ${GIT_TOKEN}
+      SPRING_DATASOURCE_URL: jdbc:h2:tcp://db_h2:1521/testdb
+      SPRING_DATASOURCE_USERNAME: sa
+      SPRING_DATASOURCE_PASSWORD: ""
+    networks:
+      - spring_network
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: oscarfonts/h2
+    container_name: db_h2
+    ports:
+      - "1521:1521"
+      - "8083:81"
+    environment:
+      H2_OPTIONS: -ifNotExists
+    networks:
+      - spring_network
+
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c 'echo > /dev/tcp/localhost/1521'"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
