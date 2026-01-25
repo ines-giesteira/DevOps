@@ -549,6 +549,9 @@ A imagem Docker passou, assim, a funcionar apenas como ambiente de execução (*
 
 O ficheiro de configuração foi ajustado para um cenário de produção, removendo todas as ferramentas de desenvolvimento e mantendo apenas o necessário para correr a aplicação:
 
+
+![chat_v2](imagens/dockerfile_chatv2.png)
+
 Explicação dos elementos principais:
 
 - __FROM eclipse-temurin:17-jre-alpine__
