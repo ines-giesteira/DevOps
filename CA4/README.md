@@ -1800,6 +1800,7 @@ Antes de configurar a orquestração, o sistema anfitrião deve ter:
 - Python 3 instalado (necessário para gerir o pacote de compose).
 
 ## 2. Instalação do Podman Compose
+
 Visto que o podman-compose é um script Python, utilizamos o gestor de pacotes pip para a instalação manual. Esta abordagem é universal e funciona mesmo quando gestores como o winget não estão disponíveis.
 
 Passos para instalação:
@@ -1842,7 +1843,42 @@ __2. Arranque da Aplicação Web:__ O log apresenta o banner característico do 
 
 ![alt text](imagens/PODMANBUILD1.png)
 
-## 6. Verificação da Persistência de Dados (Volumes)
+## 5. Conectividade de rede
+
+Enquanto que com o Docker, as redes de aplicação são geridas por um daemon central (dockerd), que cria bridges virtuais, é responsável pela atribuição dos IPs e fornece um DNS interno para a resolução de nomes de contentores dentro de cada rede, com o Podman não existe daemon central, pelo que a rede é tipicamente gerida pela rede CNI, e cada contentor é ligado a uma rede CNI, recebendo IP e DNS através desta camada.
+
+As definições no docker-compose.yml (por exemplo, a rede `spring_network` e os serviços web e db_h2) comportam‑se de da mesma forma em ambos os casos, mas por caminhos diferentes:  
+- No Docker, o compose fala com o daemon para criar a rede e os endpoints.  
+- No Podman, o podman‑compose traduz estas definições através das ferramentas CNI, que criam a bridge e atribuem IPs.
+
+Na prática, continuamos a utilizar o hostname "db_h2" a partir do serviço web tanto em Docker como em Podman, mas:  
+- No Docker, o IP vem da própria ferramenta.  
+- No Podman, este vem da infraestrutura CNI configurada no host.
+
+### 5.1 Health Check e Ordem de Arranque
+
+Na solução original com Docker Compose, o serviço db inclui um healthcheck explícito que testa a porta TCP do H2 (`echo > /dev/tcp/localhost/1521`) em intervalos regulares e configurados como já explicado, para dar tempo à base de dados para arrancar antes de ser considerada saudável.  
+O `depends_on` do serviço web, combinada com `condition: service_healthy`, garante que a aplicação Spring Boot só tenta abrir a ligação JDBC depois de a base de dados estar a postos, evitando falhas de arranque por “connection refused”. 
+
+![alt text](imagens/healthcheck_podman.png)
+
+Alternativamente, o podman-compose reutiliza exatamente o mesmo ficheiro `docker-compose.yml`, incluindo a definição de healthcheck do serviço da base de dados, mas, mais uma vez, a execução deste teste é delegada para o CNI em vez do daemon no caso do Docker. 
+Na perspetiva da aplicação, o comportamento é idêntico: o serviço web mantém-se em espera até o serviço db ficar saudável antes de iniciar, o que demonstra que a semântica de health checks e de dependência é preservada mesmo quando se troca o Docker Engine por Podman como runtime de contentores. 
+
+
+## 6. Configuração com Variáveis de Ambiente
+
+Ao utilizarmos o Podman, verificamos que o comportamento relativo à declaração e injeção das variáveis de ambiente é, uma vez mais, o mesmo que o que se encontra no Docker. 
+Contudo, como não há daemon, a ferramenta constrói explicitamente a linha de comando de cada contentor com os `--env` adequados ou com o ficheiro de ambiente correspondente (no caso de ser utilizado um ficheiro `.env`).
+
+O resultado é idêntico para a aplicação (por exemplo, as variáveis `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME` e `SPRING_DATASOURCE_PASSWORD` aparecem iguais dentro do contentor, quer corra em Docker quer em Podman), mas, no fundo, a origem é diferente:  
+- No caso do Docker, é o serviço central que injeta as variáveis.  
+- Já no Podman, a invocação de contentor já inclui diretamente o conjunto de variáveis resolvidas.
+
+Esta diferença torna o Podman mais alinhado com o modelo daemonless e rootless, enquanto o Docker se baseia num único serviço que gere o ambiente e rede para todos os contentores.
+
+
+## 7. Verificação da Persistência de Dados (Volumes)
 
 Para cumprir o requisito de manter os dados da base de dados salvaguardados fora do sistema de ficheiros do contentor (garantindo que sobrevivem a reinícios), utilizámos a gestão de volumes do Podman.
 
@@ -1867,9 +1903,18 @@ __3. Verificação de Integridade:__ Após o reinício, acedeu-se ao endpoint ht
 
 ![alt text](imagens/persistenciaDADOSPODMAN.png)
 
+## 8. Docker Hub
+
+Mais uma vez, tal como anteriormente, a imagem criada a partir da imagem original oscarfonts/h2 foi etiquetada e enviada para o Docker Hub:
+
+```
+podman tag oscarfonts/h2 rafaelar/devops_1252002_1251997:podman-h2-db-compose
+
+podman push docker.io/rafaelar/devops_1252002_1251997:podman-h2-db-compose
+```
 ---
 
-Após concluir a Parte 2, foi criada a tag Git `ca4-part2`, correspondendo à versão final com Docker Compose e a configuração completa dos serviços `web` e `db`.
+Após concluir a Parte 2, foi criada a tag Git `CA4-1.3.0-Podman_parte2`, correspondendo à versão final com Docker Compose e a configuração completa dos serviços `web` e `db` implementados na ferramenta alternativa.
 
 
 # Autoavaliação
