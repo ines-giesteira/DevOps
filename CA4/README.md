@@ -92,7 +92,10 @@
   - [2. Instalação do Podman Compose](#2-instalação-do-podman-compose)
   - [3. Execução e Validação da Solução Alternativa](#3-execução-e-validação-da-solução-alternativa)
   - [4. Orquestração de Serviços com Podman Compose](#4-orquestração-de-serviços-com-podman-compose)
-  - [6. Verificação da Persistência de Dados (Volumes)](#6-verificação-da-persistência-de-dados-volumes)
+  - [5. Conectividade de rede](#5-conectividade-de-rede)
+    - [5.1 Health Check e Ordem de Arranque](#51-health-check-e-ordem-de-arranque)
+  - [6. Configuração com Variáveis de Ambiente](#6-configuração-com-variáveis-de-ambiente)
+  - [7. Verificação da Persistência de Dados (Volumes)](#6-verificação-da-persistência-de-dados-volumes)
 - [Autoavaliação](#autoavaliação)
 
 
@@ -1864,6 +1867,8 @@ O `depends_on` do serviço web, combinada com `condition: service_healthy`, gara
 
 Alternativamente, o podman-compose reutiliza exatamente o mesmo ficheiro `docker-compose.yml`, incluindo a definição de healthcheck do serviço da base de dados, mas, mais uma vez, a execução deste teste é delegada para o CNI em vez do daemon no caso do Docker. 
 Na perspetiva da aplicação, o comportamento é idêntico: o serviço web mantém-se em espera até o serviço db ficar saudável antes de iniciar, o que demonstra que a semântica de health checks e de dependência é preservada mesmo quando se troca o Docker Engine por Podman como runtime de contentores. 
+
+![podman healthy](imagens/podman_healthy.png)
 
 
 ## 6. Configuração com Variáveis de Ambiente
